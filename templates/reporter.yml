@@ -64,11 +64,13 @@ stoat-reporter:
     echo "=========================================="
 
     # Post comment to commit
-    curl --request POST \
-      --header "PRIVATE-TOKEN: $[[ inputs.api_token ]]" \
+    API_TOKEN=$[[ inputs.api_token ]]
+    JSON_PAYLOAD=$(printf '{"note": "%s"}' "$COMMENT")
+    curl \
+      --request POST \
+      --header "PRIVATE-TOKEN: $API_TOKEN" \
       --header "Content-Type: application/json" \
-      --data "{\"note\":\"$COMMENT\"}" \
-      "${CI_SERVER_URL}/api/v4/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
+      --data "$JSON_PAYLOAD" \
+      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
 
-    echo ""
-    echo "Comment posted successfully!"
+    echo "\nComment posted successfully!"
