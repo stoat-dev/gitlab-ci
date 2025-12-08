@@ -34,3 +34,8 @@ second-json:
   variables:
     ARTIFACT_NAME: "Example JSON 2"
     ARTIFACT_PATH: "report2.json"
+
+report:
+  stage: report
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
