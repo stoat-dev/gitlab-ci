@@ -1,9 +1,13 @@
 spec:
   inputs:
+    job-name:
+      type: string
+      description: "Custom job name (optional)"
+      default: "stoat-report"
     stage:
       type: string
-      default: report
       description: "CI stage to run the report job in"
+      default: report
     api_token:
       type: string
       description: "GitLab API token with 'api' scope. To run this component on any branch, do NOT check 'Protect variable' when storing the token as a repo variable."
@@ -14,7 +18,7 @@ spec:
       description: "Where to post the artifact report comment. Valid values: 'pr', 'commit'"
 ---
 
-stoat-report:
+"$[[ inputs.job-name ]]":
   stage: $[[ inputs.stage ]]
   image: node:22-alpine
   allow_failure: true
