@@ -42,7 +42,7 @@ spec:
       exit 1
     fi
     HEAD_COMMAND=$(which head)
-    if [ -z "HEAD_COMMAND" ]; then
+    if [ -z "$HEAD_COMMAND" ]; then
       echo "Error: head is not installed."
       exit 1
     fi
@@ -113,65 +113,62 @@ spec:
     MR_COMMENT_POSTED=false
 
     # Post/update comment on MR (if enabled and in MR context)
-    if [ "$MR_COMMENT" = "true" ]; then
-      if [ -n "$CI_MERGE_REQUEST_IID" ]; then
-        echo "=========================================="
-        echo "Creating/updating MR comment..."
-        echo "=========================================="
-        echo "Merge Request IID: $CI_MERGE_REQUEST_IID"
+    if [ "$MR_COMMENT" = "true" ] && [ -n "$CI_MERGE_REQUEST_IID" ]; then
+      echo "=========================================="
+      echo "Creating/updating MR comment..."
+      echo "=========================================="
+      echo "Merge Request IID: $CI_MERGE_REQUEST_IID"
 
-        # Identifier to find our comment
-        STOAT_MARKER="<!-- stoat-artifacts-comment -->"
-        COMMENT_WITH_MARKER="${STOAT_MARKER}\n${COMMENT}"
+      STOAT_MARKER="<!-- stoat-artifacts-comment -->"
+      COMMENT_WITH_MARKER="${STOAT_MARKER}\n${COMMENT}"
 
-        # Get all notes from the MR
-        MR_NOTES_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
-        echo "Fetching existing MR notes..."
+      # Get all notes from the MR
+      MR_NOTES_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
+      echo "Fetching existing MR notes..."
 
-        EXISTING_NOTES=$($CURL_COMMAND \
-          --silent \
+      EXISTING_NOTES=$($CURL_COMMAND \
+        --silent \
+        --header "PRIVATE-TOKEN: $API_TOKEN" \
+        "$MR_NOTES_URL?per_page=100")
+
+      # Find existing Stoat comment
+      EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | $JQ_COMMAND -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | $HEAD_COMMAND -n 1)
+
+      if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
+        echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
+    
+        JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
+    
+        $CURL_COMMAND \
+          --request PUT \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
-          "$MR_NOTES_URL?per_page=100")
-
-        # Find existing Stoat comment
-        EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | $JQ_COMMAND -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | $HEAD_COMMAND -n 1)
-
-        if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
-          echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
+          --header "Content-Type: application/json" \
+          --data "$JSON_PAYLOAD" \
+          "$MR_NOTES_URL/$EXISTING_NOTE_ID"
     
-          JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
-    
-          $CURL_COMMAND \
-            --request PUT \
-            --header "PRIVATE-TOKEN: $API_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data "$JSON_PAYLOAD" \
-            "$MR_NOTES_URL/$EXISTING_NOTE_ID"
-    
-          echo "MR comment updated successfully!"
-          MR_COMMENT_POSTED=true
-        else
-          echo "No existing comment found, creating new one..."
-    
-          JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
-    
-          $CURL_COMMAND \
-            --request POST \
-            --header "PRIVATE-TOKEN: $API_TOKEN" \
-            --header "Content-Type: application/json" \
-            --data "$JSON_PAYLOAD" \
-            "$MR_NOTES_URL"
-    
-          echo "MR comment created successfully!"
-          MR_COMMENT_POSTED=true
-        fi
-        echo ""
+        echo "MR comment updated successfully!"
+        MR_COMMENT_POSTED=true
       else
-        echo "=========================================="
-        echo "Skipping MR comment (not in MR context)"
-        echo "=========================================="
-        echo ""
+        echo "No existing comment found, creating new one..."
+    
+        JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
+    
+        $CURL_COMMAND \
+          --request POST \
+          --header "PRIVATE-TOKEN: $API_TOKEN" \
+          --header "Content-Type: application/json" \
+          --data "$JSON_PAYLOAD" \
+          "$MR_NOTES_URL"
+    
+        echo "MR comment created successfully!"
+        MR_COMMENT_POSTED=true
       fi
+      echo ""
+    elif [ "$MR_COMMENT" = "true" ]; then
+      echo "=========================================="
+      echo "Skipping MR comment (not in MR context)"
+      echo "=========================================="
+      echo ""
     else
       echo "=========================================="
       echo "Skipping MR comment (not enabled)"
@@ -181,6 +178,7 @@ spec:
 
     # Post comment to commit (if enabled and MR comment was not posted)
     if [ "$COMMIT_COMMENT" = "true" ]; then
+      echo "Debug: MR_COMMENT_POSTED=$MR_COMMENT_POSTED"
       if [ "$MR_COMMENT_POSTED" = "true" ]; then
         echo "=========================================="
         echo "Skipping commit comment (already posted to MR)"
