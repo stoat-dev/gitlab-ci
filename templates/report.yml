@@ -33,22 +33,6 @@ spec:
   before_script:
     - apk add --no-cache curl jq coreutils
   script: |
-    CURL_COMMAND=$(which curl)
-    if [ -z "$CURL_COMMAND" ]; then
-      echo "Error: curl is not installed."
-      exit 1
-    fi
-    JQ_COMMAND=$(which jq)
-    if [ -z "$JQ_COMMAND" ]; then
-      echo "Error: jq is not installed."
-      exit 1
-    fi
-    HEAD_COMMAND=$(which head)
-    if [ -z "$HEAD_COMMAND" ]; then
-      echo "Error: head is not installed."
-      exit 1
-    fi
-
     MR_COMMENT=$[[ inputs.mr_comment ]]
     COMMIT_COMMENT=$[[ inputs.commit_comment ]]
 
@@ -58,8 +42,8 @@ spec:
     echo ""
 
     if [ -n "$CI_MERGE_REQUEST_IID" ]; then
-      echo "Detected Merge Request context (\$CI_MERGE_REQUEST_IID exists). Disabling commit comment."
       COMMIT_COMMENT=false
+      echo "Commit comment is disabled in Merge Request context."
     fi
 
     # Build markdown comment and log artifacts
@@ -77,21 +61,21 @@ spec:
       JOB_ID=$(eval echo \$$var)
       # Replace _JOB_ID suffix with _NAME and _PATH
       NAME_VAR="${var%_JOB_ID}_NAME"
-      PATH_VAR="${var%_JOB_ID}_PATH"
+      FILE_PATH_VAR="${var%_JOB_ID}_PATH"
       COMMIT_VAR="${var%_JOB_ID}_COMMIT"
       STATUS_VAR="${var%_JOB_ID}_STATUS"
 
       NAME=$(eval echo \$$NAME_VAR)
-      PATH=$(eval echo \$$PATH_VAR)
+      FILE_PATH=$(eval echo \$$FILE_PATH_VAR)
       COMMIT=$(eval echo \$$COMMIT_VAR)
       SHORT_COMMIT="${COMMIT:0:7}"
       STATUS=$(eval echo \$$STATUS_VAR)
 
-      if [ -n "$NAME" ] && [ -n "$PATH" ] && [ -n "$JOB_ID" ]; then
+      if [ -n "$NAME" ] && [ -n "$FILE_PATH" ] && [ -n "$JOB_ID" ]; then
         FOUND_ARTIFACTS=true
 
         # Construct artifact URL
-        ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${PATH}"
+        ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${FILE_PATH}"
         STATUS_EMOJI="✅"
         if [ "$STATUS" != "success" ]; then
           STATUS_EMOJI="❌"
@@ -133,20 +117,20 @@ spec:
       MR_NOTES_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
       echo "Fetching existing MR notes..."
 
-      EXISTING_NOTES=$($CURL_COMMAND \
+      EXISTING_NOTES=$(curl \
         --silent \
         --header "PRIVATE-TOKEN: $API_TOKEN" \
         "$MR_NOTES_URL?per_page=100")
 
       # Find existing Stoat comment
-      EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | $JQ_COMMAND -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | $HEAD_COMMAND -n 1)
+      EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | jq -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | head -n 1)
 
       if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
         echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
     
         JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
     
-        $CURL_COMMAND \
+        curl \
           --request PUT \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
           --header "Content-Type: application/json" \
@@ -160,7 +144,7 @@ spec:
 
         JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
 
-        $CURL_COMMAND \
+        curl \
           --request POST \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
           --header "Content-Type: application/json" \
@@ -199,7 +183,7 @@ spec:
         COMMENT_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
         echo "Comment URL: $COMMENT_URL"
 
-        $CURL_COMMAND \
+        curl \
           --request POST \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
           --header "Content-Type: application/json" \
