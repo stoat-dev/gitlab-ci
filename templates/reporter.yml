@@ -14,6 +14,10 @@ stoat-reporter:
   before_script: |
     apk add --no-cache curl busybox
   script: |
+    echo "PATH is: $PATH"
+    which curl || echo "curl not in PATH"
+    ls -l /usr/bin/curl || echo "curl binary missing?"
+
     echo "=========================================="
     echo "Stoat Artifact Reporter"
     echo "=========================================="
