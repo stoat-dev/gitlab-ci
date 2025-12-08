@@ -37,7 +37,8 @@ stoat-reporter:
       # Replace _JOB_ID suffix with _NAME and _PATH
       NAME_VAR="${var%_JOB_ID}_NAME"
       PATH_VAR="${var%_JOB_ID}_PATH"
-      COMMIT_VAR="${var%_JOB_ID}_COMMIT"
+      COMMIT=$(eval echo \$$COMMIT_VAR)
+      SHORT_COMMIT="${COMMIT:0:7}"
       STATUS_VAR="${var%_JOB_ID}_STATUS"
 
       NAME=$(eval echo \$$NAME_VAR)
