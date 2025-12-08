@@ -37,13 +37,13 @@ stoat-reporter:
       # Replace _JOB_ID suffix with _NAME and _PATH
       NAME_VAR="${var%_JOB_ID}_NAME"
       PATH_VAR="${var%_JOB_ID}_PATH"
-      COMMIT=$(eval echo \$$COMMIT_VAR)
-      SHORT_COMMIT="${COMMIT:0:7}"
+      COMMIT_VAR="${var%_JOB_ID}_COMMIT"
       STATUS_VAR="${var%_JOB_ID}_STATUS"
 
       NAME=$(eval echo \$$NAME_VAR)
       PATH=$(eval echo \$$PATH_VAR)
-      SHORT_COMMIT=$(eval echo \$$COMMIT_VAR | cut -c1-7)
+      COMMIT=$(eval echo \$$COMMIT_VAR)
+      SHORT_COMMIT="${COMMIT:0:7}"
       STATUS=$(eval echo \$$STATUS_VAR)
 
       if [ -n "$NAME" ] && [ -n "$PATH" ] && [ -n "$JOB_ID" ]; then
