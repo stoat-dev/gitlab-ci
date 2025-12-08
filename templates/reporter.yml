@@ -5,7 +5,7 @@ spec:
         - report
       description: "CI stage to run the reporter job in"
     api_token:
-      description: "GitLab API token with 'api' scope"
+      description: "GitLab API token with 'api' scope. To run this component on any branch, do NOT check 'Protect variable' when storing the token as a repo variable."
 ---
 
 stoat-reporter:
