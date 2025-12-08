@@ -1,0 +1,101 @@
+spec:
+  inputs:
+    stage:
+      default: report
+      description: "CI stage to run the reporter job in"
+    base_url:
+      default: ""
+      description: "Base URL for GitLab Pages (auto-detected if empty)"
+    api_token_var:
+      default: "GITLAB_API_TOKEN"
+      description: "Name of the CI/CD variable containing the GitLab API token"
+---
+
+stoat-reporter:
+  stage: $[[ inputs.stage ]]
+  image: alpine:latest
+  before_script: []
+  script:
+    - |
+      apk add --no-cache curl busybox
+
+      # Detect base URL if not provided
+      if [ -z "$[[ inputs.base_url ]]" ]; then
+        # Extract from CI_PAGES_URL or construct from CI variables
+        if [ -n "$CI_PAGES_URL" ]; then
+          # Remove the last path component from URL
+          BASE_URL="${CI_PAGES_URL%/*}"
+        else
+          # Fallback: construct from project namespace
+          BASE_URL="https://$(echo $CI_PROJECT_NAMESPACE | tr '/' '.').gitlab.io"
+        fi
+      else
+        BASE_URL="${{ inputs.base_url }}"
+      fi
+
+      echo "=========================================="
+      echo "Stoat Artifact Reporter"
+      echo "=========================================="
+      echo "Base URL: $BASE_URL"
+      echo ""
+
+      # Build markdown comment and log artifacts
+      COMMENT="**Artifact Reports**\n\n"
+      FOUND_ARTIFACTS=false
+
+      # Find all ARTIFACT_*_JOB_ID variables
+      for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
+        JOB_ID=$(eval echo \$$var)
+        # Replace _JOB_ID suffix with _NAME and _PATH
+        NAME_VAR="${var%_JOB_ID}_NAME"
+        PATH_VAR="${var%_JOB_ID}_PATH"
+
+        NAME=$(eval echo \$$NAME_VAR)
+        PATH=$(eval echo \$$PATH_VAR)
+
+        if [ -n "$NAME" ] && [ -n "$PATH" ] && [ -n "$JOB_ID" ]; then
+          FOUND_ARTIFACTS=true
+
+          # Construct artifact URL
+          ARTIFACT_URL="$BASE_URL/-/$CI_PROJECT_PATH/-/jobs/$JOB_ID/artifacts/$PATH"
+
+          # Log to console
+          echo "📦 $NAME"
+          echo "   $ARTIFACT_URL"
+          echo ""
+
+          # Add to comment
+          COMMENT="$COMMENT- [$NAME]($ARTIFACT_URL)\n"
+        fi
+      done
+
+      # Check if we found any artifacts
+      if [ "$FOUND_ARTIFACTS" = false ]; then
+        echo "No artifacts found to report."
+        exit 0
+      fi
+
+      echo "=========================================="
+      echo "Posting comment to commit..."
+      echo "=========================================="
+
+      # Get API token from variable
+      API_TOKEN_VAR_NAME="${{ inputs.api_token_var }}"
+      API_TOKEN=$(eval echo \$$API_TOKEN_VAR_NAME)
+
+      if [ -z "$API_TOKEN" ]; then
+        echo "Error: API token not found in variable $API_TOKEN_VAR_NAME"
+        echo "Please set up a GitLab API token as described in the documentation."
+        exit 1
+      fi
+
+      # Post comment to commit
+      curl --request POST \
+        --header "PRIVATE-TOKEN: $API_TOKEN" \
+        --header "Content-Type: application/json" \
+        --data "{\"note\":\"$COMMENT\"}" \
+        "${CI_SERVER_URL}/api/v4/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
+
+      echo ""
+      echo "Comment posted successfully!"
+  allow_failure: true

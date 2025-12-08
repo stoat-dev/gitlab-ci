@@ -1,0 +1,22 @@
+spec:
+  inputs: {}
+---
+
+# Hidden job template that collects artifact metadata
+.stoat-collect:
+  after_script:
+    - |
+      # Create artifact metadata file
+      if [ -n "$ARTIFACT_NAME" ] && [ -n "$ARTIFACT_PATH" ]; then
+        mkdir -p .stoat
+        echo "ARTIFACT_${CI_JOB_ID}_NAME=$ARTIFACT_NAME" >> .stoat/job-${CI_JOB_ID}.env
+        echo "ARTIFACT_${CI_JOB_ID}_PATH=$ARTIFACT_PATH" >> .stoat/job-${CI_JOB_ID}.env
+        echo "ARTIFACT_${CI_JOB_ID}_JOB_ID=$CI_JOB_ID" >> .stoat/job-${CI_JOB_ID}.env
+        echo "Artifact metadata saved for: $ARTIFACT_NAME"
+      else
+        echo "Warning: ARTIFACT_NAME or ARTIFACT_PATH not set. Skipping artifact reporter."
+      fi
+  artifacts:
+    reports:
+      dotenv: .stoat/job-${CI_JOB_ID}.env
+    expire_in: 1 hour
