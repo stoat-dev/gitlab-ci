@@ -15,9 +15,7 @@ stoat-reporter:
   before_script: []
   script:
     - |
-      echo "PATH is: $PATH"
-      which curl || echo "curl not in PATH"
-      ls -l /usr/bin/curl || echo "curl binary missing?"
+      CURL_COMMAND=$(which curl)
   
       echo "=========================================="
       echo "Stoat Artifact Reporter"
@@ -67,7 +65,7 @@ stoat-reporter:
       # Post comment to commit
       API_TOKEN=$[[ inputs.api_token ]]
       JSON_PAYLOAD=$(printf '{"note": "%s"}' "$COMMENT")
-      curl \
+      $CURL_COMMAND \
         --request POST \
         --header "PRIVATE-TOKEN: $API_TOKEN" \
         --header "Content-Type: application/json" \
