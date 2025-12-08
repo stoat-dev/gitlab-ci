@@ -105,7 +105,7 @@ stoat-reporter:
         COMMENT="${COMMENT}| [$NAME]($ARTIFACT_URL) | \`$SHORT_COMMIT\` | $STATUS_EMOJI |\n"
       fi
     done
-    COMMENT="$COMMENT\nPowered by [Stoat ↗️](https://stoat.dev)\n"
+    COMMENT="$COMMENT\nPowered by [Stoat ↗︎](https://stoat.dev)\n"
 
     # Check if we found any artifacts
     if [ "$FOUND_ARTIFACTS" = false ]; then
