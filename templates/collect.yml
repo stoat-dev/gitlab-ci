@@ -18,7 +18,7 @@ spec:
         echo "ARTIFACT_${CI_JOB_ID}_STATUS=$CI_JOB_STATUS" >> .stoat/job-${CI_JOB_ID}.env
         echo "Artifact metadata saved for: $ARTIFACT_NAME (commit: $CI_COMMIT_SHA, status: $CI_JOB_STATUS)"
       else
-        echo "Warning: ARTIFACT_NAME or ARTIFACT_PATH not set. Skipping artifact reporter."
+        echo "Warning: ARTIFACT_NAME or ARTIFACT_PATH not set. Skipping artifact report."
       fi
   artifacts:
     reports:

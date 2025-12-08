@@ -3,7 +3,7 @@ spec:
     stage:
       type: string
       default: report
-      description: "CI stage to run the reporter job in"
+      description: "CI stage to run the report job in"
     api_token:
       type: string
       description: "GitLab API token with 'api' scope. To run this component on any branch, do NOT check 'Protect variable' when storing the token as a repo variable."
@@ -14,7 +14,7 @@ spec:
       description: "Where to post the artifact report comment. Valid values: 'pr', 'commit'"
 ---
 
-stoat-reporter:
+stoat-report:
   stage: $[[ inputs.stage ]]
   image: node:22-alpine
   allow_failure: true
@@ -43,7 +43,7 @@ stoat-reporter:
     fi
 
     echo "=========================================="
-    echo "Stoat Artifact Reporter"
+    echo "Stoat Artifact Report"
     echo "=========================================="
 
     COMMENT_ON="$[[ inputs.comment_on ]]"
