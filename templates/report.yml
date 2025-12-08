@@ -11,11 +11,14 @@ spec:
     api_token:
       type: string
       description: "GitLab API token with 'api' scope. To run this component on any branch, do NOT check 'Protect variable' when storing the token as a repo variable."
-    comment_on:
-      type: array
-      default:
-        - pr
-      description: "Where to post the artifact report comment. Valid values: 'pr', 'commit'"
+    mr_comment:
+      type: boolean
+      description: "Whether to post the artifact report comment on the Merge Request (if applicable)."
+      default: true
+    commit_comment:
+      type: boolean
+      default: false
+      description: "Whether to post the artifact report comment on the commit. Commit comments will be auto disabled if it is posted on the Merge Request."
 ---
 
 "$[[ inputs.job-name ]]":
