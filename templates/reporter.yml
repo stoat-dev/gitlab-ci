@@ -39,7 +39,7 @@ stoat-reporter:
 
           # Construct artifact URL
           # GitLab artifacts use Pages domain: {namespace}.gitlab.io/-/{project}/-/jobs/{id}/artifacts/{path}
-          ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_PATH}/-/jobs/${JOB_ID}/artifacts/${PATH}"
+          ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${PATH}"
 
           # Log to console
           echo "📦 $NAME"
