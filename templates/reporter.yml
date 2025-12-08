@@ -31,8 +31,7 @@ stoat-reporter:
     echo "Stoat Artifact Reporter"
     echo "=========================================="
 
-    # Parse comment_on input
-    COMMENT_ON="${{inputs.comment_on}}"
+    COMMENT_ON="$[[ inputs.comment_on ]]"
     COMMENT_ON_COMMIT=false
     COMMENT_ON_PR=false
 
