@@ -6,7 +6,6 @@ spec:
 .stoat-collect:
   after_script:
     - |
-      # Create artifact metadata file
       if [ -n "$ARTIFACT_NAME" ] && [ -n "$ARTIFACT_PATH" ]; then
         mkdir -p .stoat
         echo "ARTIFACT_${CI_JOB_ID}_NAME=$ARTIFACT_NAME" >> .stoat/job-${CI_JOB_ID}.env
@@ -19,4 +18,4 @@ spec:
   artifacts:
     reports:
       dotenv: .stoat/job-${CI_JOB_ID}.env
-    expire_in: 1 hour
+    expire_in: 24 hour

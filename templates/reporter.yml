@@ -3,9 +3,6 @@ spec:
     stage:
       default: report
       description: "CI stage to run the reporter job in"
-    base_url:
-      default: ""
-      description: "Base URL for GitLab Pages (auto-detected if empty)"
     api_token_var:
       default: "GITLAB_API_TOKEN"
       description: "Name of the CI/CD variable containing the GitLab API token"
@@ -19,25 +16,9 @@ stoat-reporter:
     - |
       apk add --no-cache curl busybox
 
-      # Detect base URL if not provided
-      if [ -z "$[[ inputs.base_url ]]" ]; then
-        # Extract from CI_PAGES_URL or construct from CI variables
-        if [ -n "$CI_PAGES_URL" ]; then
-          # Remove the last path component from URL
-          BASE_URL="${CI_PAGES_URL%/*}"
-        else
-          # Fallback: construct from project namespace
-          BASE_URL="https://$(echo $CI_PROJECT_NAMESPACE | tr '/' '.').gitlab.io"
-        fi
-      else
-        BASE_URL="${{ inputs.base_url }}"
-      fi
-
       echo "=========================================="
       echo "Stoat Artifact Reporter"
       echo "=========================================="
-      echo "Base URL: $BASE_URL"
-      echo ""
 
       # Build markdown comment and log artifacts
       COMMENT="**Artifact Reports**\n\n"
@@ -57,7 +38,8 @@ stoat-reporter:
           FOUND_ARTIFACTS=true
 
           # Construct artifact URL
-          ARTIFACT_URL="$BASE_URL/-/$CI_PROJECT_PATH/-/jobs/$JOB_ID/artifacts/$PATH"
+          # GitLab artifacts use Pages domain: {namespace}.gitlab.io/-/{project}/-/jobs/{id}/artifacts/{path}
+          ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_PATH}/-/jobs/${JOB_ID}/artifacts/${PATH}"
 
           # Log to console
           echo "📦 $NAME"
