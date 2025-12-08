@@ -22,7 +22,7 @@ stoat-reporter:
       echo "=========================================="
   
       # Build markdown comment and log artifacts
-      COMMENT="**Artifact Reports**\n\n"
+      COMMENT="### Artifacts\n\n"
       FOUND_ARTIFACTS=false
   
       # Find all ARTIFACT_*_JOB_ID variables
@@ -51,6 +51,7 @@ stoat-reporter:
           COMMENT="$COMMENT- [$NAME]($ARTIFACT_URL)\n"
         fi
       done
+      COMMENT="$COMMENT\n**Powered by [Stoat ↗︎](https://stoat.dev)**\n"
   
       # Check if we found any artifacts
       if [ "$FOUND_ARTIFACTS" = false ]; then
