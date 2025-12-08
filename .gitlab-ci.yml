@@ -4,6 +4,7 @@ include:
     inputs:
       stage: report
       api_token: $GITLAB_API_TOKEN
+      commit_comment: true
 
 stages:
   - generate
