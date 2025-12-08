@@ -31,8 +31,6 @@ spec:
   before_script:
     - apk add --no-cache curl jq coreutils
   script: |
-    set -x
-
     CURL_COMMAND=$(which curl)
     if [ -z "$CURL_COMMAND" ]; then
       echo "Error: curl is not installed."
@@ -60,6 +58,11 @@ spec:
     echo "  - Post to MR: $MR_COMMENT"
     echo "  - Post to commit: $COMMIT_COMMENT"
     echo ""
+
+    if [ -n "$CI_MERGE_REQUEST_IID" ]; then
+      echo "Detected Merge Request context (\$CI_MERGE_REQUEST_IID exists). Disabling commit comment."
+      COMMIT_COMMENT=false
+    fi
 
     # Build markdown comment and log artifacts
     COMMENT="### Artifacts\n\n"
@@ -147,14 +150,14 @@ spec:
           --header "Content-Type: application/json" \
           --data "$JSON_PAYLOAD" \
           "$MR_NOTES_URL/$EXISTING_NOTE_ID"
-    
+
         echo "MR comment updated successfully!"
         MR_COMMENT_POSTED=true
       else
         echo "No existing comment found, creating new one..."
-    
+
         JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
-    
+
         $CURL_COMMAND \
           --request POST \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
