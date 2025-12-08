@@ -113,7 +113,7 @@ stoat-report:
       exit 0
     fi
 
-    API_TOKEN=$[[ inputs.api_token ]]
+    API_TOKEN=$CI_JOB_TOKEN
 
     # Post comment to commit (if enabled)
     if [ "$COMMENT_ON_COMMIT" = true ]; then
