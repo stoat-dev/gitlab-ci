@@ -62,7 +62,7 @@ stoat-reporter:
       echo "=========================================="
 
       # Get API token from variable
-      API_TOKEN_VAR_NAME="${{ inputs.api_token_var }}"
+      API_TOKEN_VAR_NAME="$[[ inputs.api_token_var ]]"
       API_TOKEN=$(eval echo \$$API_TOKEN_VAR_NAME)
 
       if [ -z "$API_TOKEN" ]; then
