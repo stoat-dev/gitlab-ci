@@ -1,9 +1,10 @@
 include:
-  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/collector@$CI_COMMIT_SHA
-  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/reporter@$CI_COMMIT_SHA
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/collect@$CI_COMMIT_SHA
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/report@$CI_COMMIT_SHA
     inputs:
       stage: report
       api_token: $GITLAB_API_TOKEN
+      commit_comment: true
 
 stages:
   - generate
