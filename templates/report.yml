@@ -101,10 +101,19 @@ spec:
     fi
 
     API_TOKEN=$[[ inputs.api_token ]]
-    MR_COMMENT_POSTED=false
 
     # Post/update comment on MR (if enabled and in MR context)
-    if [ "$MR_COMMENT" = "true" ] && [ -n "$CI_MERGE_REQUEST_IID" ]; then
+    if [ "$MR_COMMENT" != "true" ]; then
+      echo "=========================================="
+      echo "Skipping MR comment (not enabled)"
+      echo "=========================================="
+      echo ""
+    elif [ -z "$CI_MERGE_REQUEST_IID" ]; then
+      echo "=========================================="
+      echo "Skipping MR comment (not in MR context)"
+      echo "=========================================="
+      echo ""
+    else
       echo "=========================================="
       echo "Creating/updating MR comment..."
       echo "=========================================="
@@ -125,10 +134,10 @@ spec:
       # Find existing Stoat comment
       EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | jq -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | head -n 1)
 
+      JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
+
       if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
         echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
-    
-        JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
     
         curl \
           --request PUT \
@@ -138,11 +147,8 @@ spec:
           "$MR_NOTES_URL/$EXISTING_NOTE_ID"
 
         echo "MR comment updated successfully!"
-        MR_COMMENT_POSTED=true
       else
         echo "No existing comment found, creating new one..."
-
-        JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
 
         curl \
           --request POST \
@@ -152,48 +158,31 @@ spec:
           "$MR_NOTES_URL"
     
         echo "MR comment created successfully!"
-        MR_COMMENT_POSTED=true
       fi
-      echo ""
-    elif [ "$MR_COMMENT" = "true" ]; then
-      echo "=========================================="
-      echo "Skipping MR comment (not in MR context)"
-      echo "=========================================="
-      echo ""
-    else
-      echo "=========================================="
-      echo "Skipping MR comment (not enabled)"
-      echo "=========================================="
+
+      COMMIT_COMMENT=false
       echo ""
     fi
 
-    # Post comment to commit (if enabled and MR comment was not posted)
-    if [ "$COMMIT_COMMENT" = "true" ]; then
-      echo "Debug: MR_COMMENT_POSTED=$MR_COMMENT_POSTED"
-      if [ "$MR_COMMENT_POSTED" = "true" ]; then
-        echo "=========================================="
-        echo "Skipping commit comment (already posted to MR)"
-        echo "=========================================="
-      else
-        echo "=========================================="
-        echo "Posting comment to commit..."
-        echo "=========================================="
-
-        JSON_PAYLOAD=$(printf '{"note": "%s"}' "$COMMENT")
-        COMMENT_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
-        echo "Comment URL: $COMMENT_URL"
-
-        curl \
-          --request POST \
-          --header "PRIVATE-TOKEN: $API_TOKEN" \
-          --header "Content-Type: application/json" \
-          --data "$JSON_PAYLOAD" \
-          $COMMENT_URL
-
-        echo "Comment posted to commit successfully!"
-      fi
-    else
+    # Post comment to commit (if enabled and not already posted to MR)
+    if [ "$COMMIT_COMMENT" != "true" ]; then
       echo "=========================================="
-      echo "Skipping commit comment (not enabled)"
+      echo "Skipping commit comment (not enabled or already posted to MR)"
       echo "=========================================="
+      exit 0
     fi
+
+    echo "=========================================="
+    echo "Posting comment to commit..."
+    echo "=========================================="
+
+    JSON_PAYLOAD=$(printf '{"note": "%s"}' "$COMMENT")
+    COMMENT_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
+    curl \
+      --request POST \
+      --header "PRIVATE-TOKEN: $API_TOKEN" \
+      --header "Content-Type: application/json" \
+      --data "$JSON_PAYLOAD" \
+      $COMMENT_URL
+
+    echo "Comment posted to commit successfully!"
