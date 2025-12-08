@@ -3,9 +3,8 @@ spec:
     stage:
       default: report
       description: "CI stage to run the reporter job in"
-    api_token_var:
-      default: "GITLAB_API_TOKEN"
-      description: "Name of the CI/CD variable containing the GitLab API token"
+    api_token:
+      description: "GitLab API token with 'api' scope"
 ---
 
 stoat-reporter:
@@ -61,19 +60,9 @@ stoat-reporter:
       echo "Posting comment to commit..."
       echo "=========================================="
 
-      # Get API token from variable
-      API_TOKEN_VAR_NAME="$[[ inputs.api_token_var ]]"
-      API_TOKEN=$(eval echo \$$API_TOKEN_VAR_NAME)
-
-      if [ -z "$API_TOKEN" ]; then
-        echo "Error: API token not found in variable $API_TOKEN_VAR_NAME"
-        echo "Please set up a GitLab API token as described in the documentation."
-        exit 1
-      fi
-
       # Post comment to commit
       curl --request POST \
-        --header "PRIVATE-TOKEN: $API_TOKEN" \
+        --header "PRIVATE-TOKEN: $[[ inputs.api_token ]]" \
         --header "Content-Type: application/json" \
         --data "{\"note\":\"$COMMENT\"}" \
         "${CI_SERVER_URL}/api/v4/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
