@@ -10,7 +10,7 @@ spec:
 
 stoat-reporter:
   stage: $[[ inputs.stage ]]
-  image: node:22-alpine
+  image: node:22.14.0
   allow_failure: true
   before_script: []
   script:
