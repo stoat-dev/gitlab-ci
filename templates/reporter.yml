@@ -1,11 +1,17 @@
 spec:
   inputs:
     stage:
-      default:
-        - report
+      type: string
+      default: report
       description: "CI stage to run the reporter job in"
     api_token:
+      type: string
       description: "GitLab API token with 'api' scope. To run this component on any branch, do NOT check 'Protect variable' when storing the token as a repo variable."
+    comment_on:
+      type: array
+      default:
+        - pr
+      description: "Where to post the artifact report comment. Valid values: 'pr', 'commit'"
 ---
 
 stoat-reporter:
@@ -13,7 +19,7 @@ stoat-reporter:
   image: node:22-alpine
   allow_failure: true
   before_script:
-    - apk add --no-cache curl
+    - apk add --no-cache curl jq
   script: |
     CURL_COMMAND=$(which curl)
     if [ -z "$CURL_COMMAND" ]; then
@@ -24,6 +30,24 @@ stoat-reporter:
     echo "=========================================="
     echo "Stoat Artifact Reporter"
     echo "=========================================="
+
+    # Parse comment_on input
+    COMMENT_ON="${{inputs.comment_on}}"
+    COMMENT_ON_COMMIT=false
+    COMMENT_ON_PR=false
+
+    # Check if input contains 'commit' or 'pr'
+    if echo "$COMMENT_ON" | grep -q "commit"; then
+      COMMENT_ON_COMMIT=true
+    fi
+    if echo "$COMMENT_ON" | grep -q "pr"; then
+      COMMENT_ON_PR=true
+    fi
+
+    echo "Configuration:"
+    echo "  - Post to commit: $COMMENT_ON_COMMIT"
+    echo "  - Post to PR: $COMMENT_ON_PR"
+    echo ""
 
     # Build markdown comment and log artifacts
     COMMENT="### Artifacts\n\n"
@@ -67,7 +91,7 @@ stoat-reporter:
         COMMENT="${COMMENT}| [$NAME]($ARTIFACT_URL) | \`$SHORT_COMMIT\` | $STATUS_EMOJI |\n"
       fi
     done
-    COMMENT="$COMMENT\nPowered by [Stoat ↗︎](https://stoat.dev)\n"
+    COMMENT="$COMMENT\nPowered by [Stoat ↗️](https://stoat.dev)\n"
 
     # Check if we found any artifacts
     if [ "$FOUND_ARTIFACTS" = false ]; then
@@ -75,22 +99,91 @@ stoat-reporter:
       exit 0
     fi
 
-    echo "=========================================="
-    echo "Posting comment to commit..."
-    echo "=========================================="
-
-    # Post comment to commit
     API_TOKEN=$[[ inputs.api_token ]]
-    JSON_PAYLOAD=$(printf '{"note": "%s"}' "$COMMENT")
-    COMMENT_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
-    echo "Comment URL: $COMMENT_URL"
 
-    $CURL_COMMAND \
-      --request POST \
-      --header "PRIVATE-TOKEN: $API_TOKEN" \
-      --header "Content-Type: application/json" \
-      --data "$JSON_PAYLOAD" \
-      $COMMENT_URL
+    # Post comment to commit (if enabled)
+    if [ "$COMMENT_ON_COMMIT" = true ]; then
+      echo "=========================================="
+      echo "Posting comment to commit..."
+      echo "=========================================="
 
-    echo ""
-    echo "Comment posted successfully!"
+      JSON_PAYLOAD=$(printf '{"note": "%s"}' "$COMMENT")
+      COMMENT_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
+      echo "Comment URL: $COMMENT_URL"
+
+      $CURL_COMMAND \
+        --request POST \
+        --header "PRIVATE-TOKEN: $API_TOKEN" \
+        --header "Content-Type: application/json" \
+        --data "$JSON_PAYLOAD" \
+        $COMMENT_URL
+
+      echo "Comment posted to commit successfully!"
+      echo ""
+    else
+      echo "=========================================="
+      echo "Skipping commit comment (not enabled)"
+      echo "=========================================="
+      echo ""
+    fi
+
+    # Post/update comment on PR (if enabled and in PR context)
+    if [ "$COMMENT_ON_PR" = true ]; then
+      if [ -n "$CI_MERGE_REQUEST_IID" ]; then
+        echo "=========================================="
+        echo "Creating/updating MR comment..."
+        echo "=========================================="
+        echo "Merge Request IID: $CI_MERGE_REQUEST_IID"
+
+        # Identifier to find our comment
+        STOAT_MARKER="<!-- stoat-artifacts-comment -->"
+        COMMENT_WITH_MARKER="${STOAT_MARKER}\n${COMMENT}"
+
+        # Get all notes from the MR
+        MR_NOTES_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
+        echo "Fetching existing MR notes..."
+
+        EXISTING_NOTES=$($CURL_COMMAND \
+          --silent \
+          --header "PRIVATE-TOKEN: $API_TOKEN" \
+          "$MR_NOTES_URL?per_page=100")
+
+        EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | jq -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | head -n 1)
+
+        if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
+          echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
+    
+          JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
+    
+          $CURL_COMMAND \
+            --request PUT \
+            --header "PRIVATE-TOKEN: $API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "$JSON_PAYLOAD" \
+            "$MR_NOTES_URL/$EXISTING_NOTE_ID"
+    
+          echo "MR comment updated successfully!"
+        else
+          echo "No existing comment found, creating new one..."
+    
+          JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
+    
+          $CURL_COMMAND \
+            --request POST \
+            --header "PRIVATE-TOKEN: $API_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "$JSON_PAYLOAD" \
+            "$MR_NOTES_URL"
+    
+          echo "MR comment created successfully!"
+        fi
+      else
+        echo "=========================================="
+        echo "Skipping MR comment (not in MR context)"
+        echo "=========================================="
+      fi
+    else
+      echo "=========================================="
+      echo "Skipping MR comment (not enabled)"
+      echo "=========================================="
+    fi

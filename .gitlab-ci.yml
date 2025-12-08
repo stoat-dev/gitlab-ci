@@ -4,6 +4,8 @@ include:
     inputs:
       stage: report
       api_token: $GITLAB_API_TOKEN
+      comment_on:
+        - pr
 
 stages:
   - generate
