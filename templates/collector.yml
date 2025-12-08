@@ -4,6 +4,9 @@ spec:
 
 # Hidden job template that collects artifact metadata
 .stoat-collect:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
   after_script:
     - |
       if [ -n "$ARTIFACT_NAME" ] && [ -n "$ARTIFACT_PATH" ]; then
