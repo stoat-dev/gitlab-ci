@@ -10,63 +10,61 @@ spec:
 stoat-reporter:
   stage: $[[ inputs.stage ]]
   image: alpine:latest
-  before_script: []
-  script:
-    - |
-      apk add --no-cache curl busybox
-
-      echo "=========================================="
-      echo "Stoat Artifact Reporter"
-      echo "=========================================="
-
-      # Build markdown comment and log artifacts
-      COMMENT="**Artifact Reports**\n\n"
-      FOUND_ARTIFACTS=false
-
-      # Find all ARTIFACT_*_JOB_ID variables
-      for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
-        JOB_ID=$(eval echo \$$var)
-        # Replace _JOB_ID suffix with _NAME and _PATH
-        NAME_VAR="${var%_JOB_ID}_NAME"
-        PATH_VAR="${var%_JOB_ID}_PATH"
-
-        NAME=$(eval echo \$$NAME_VAR)
-        PATH=$(eval echo \$$PATH_VAR)
-
-        if [ -n "$NAME" ] && [ -n "$PATH" ] && [ -n "$JOB_ID" ]; then
-          FOUND_ARTIFACTS=true
-
-          # Construct artifact URL
-          # GitLab artifacts use Pages domain: {namespace}.gitlab.io/-/{project}/-/jobs/{id}/artifacts/{path}
-          ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${PATH}"
-
-          # Log to console
-          echo "📦 $NAME"
-          echo "   $ARTIFACT_URL"
-          echo ""
-
-          # Add to comment
-          COMMENT="$COMMENT- [$NAME]($ARTIFACT_URL)\n"
-        fi
-      done
-
-      # Check if we found any artifacts
-      if [ "$FOUND_ARTIFACTS" = false ]; then
-        echo "No artifacts found to report."
-        exit 0
-      fi
-
-      echo "=========================================="
-      echo "Posting comment to commit..."
-      echo "=========================================="
-
-      # Post comment to commit
-      curl --request POST \
-        --header "PRIVATE-TOKEN: $[[ inputs.api_token ]]" \
-        --header "Content-Type: application/json" \
-        --data "{\"note\":\"$COMMENT\"}" \
-        "${CI_SERVER_URL}/api/v4/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
-
-      echo ""
-      echo "Comment posted successfully!"
   allow_failure: true
+  before_script: |
+    apk add --no-cache curl busybox
+  script: |
+    echo "=========================================="
+    echo "Stoat Artifact Reporter"
+    echo "=========================================="
+
+    # Build markdown comment and log artifacts
+    COMMENT="**Artifact Reports**\n\n"
+    FOUND_ARTIFACTS=false
+
+    # Find all ARTIFACT_*_JOB_ID variables
+    for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
+      JOB_ID=$(eval echo \$$var)
+      # Replace _JOB_ID suffix with _NAME and _PATH
+      NAME_VAR="${var%_JOB_ID}_NAME"
+      PATH_VAR="${var%_JOB_ID}_PATH"
+
+      NAME=$(eval echo \$$NAME_VAR)
+      PATH=$(eval echo \$$PATH_VAR)
+
+      if [ -n "$NAME" ] && [ -n "$PATH" ] && [ -n "$JOB_ID" ]; then
+        FOUND_ARTIFACTS=true
+
+        # Construct artifact URL
+        # GitLab artifacts use Pages domain: {namespace}.gitlab.io/-/{project}/-/jobs/{id}/artifacts/{path}
+        ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${PATH}"
+
+        # Log to console
+        echo "📦 $NAME"
+        echo "   $ARTIFACT_URL"
+        echo ""
+
+        # Add to comment
+        COMMENT="$COMMENT- [$NAME]($ARTIFACT_URL)\n"
+      fi
+    done
+
+    # Check if we found any artifacts
+    if [ "$FOUND_ARTIFACTS" = false ]; then
+      echo "No artifacts found to report."
+      exit 0
+    fi
+
+    echo "=========================================="
+    echo "Posting comment to commit..."
+    echo "=========================================="
+
+    # Post comment to commit
+    curl --request POST \
+      --header "PRIVATE-TOKEN: $[[ inputs.api_token ]]" \
+      --header "Content-Type: application/json" \
+      --data "{\"note\":\"$COMMENT\"}" \
+      "${CI_SERVER_URL}/api/v4/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
+
+    echo ""
+    echo "Comment posted successfully!"
