@@ -1,0 +1,34 @@
+include:
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/collector@$CI_COMMIT_SHA
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/reporter@$CI_COMMIT_SHA
+    inputs:
+      stage: report
+      api_token: $GITLAB_API_TOKEN
+
+stages:
+  - generate
+  - report
+
+first-json:
+  stage: generate
+  extends: .stoat-collect
+  script:
+    - echo '{"message":"hello from job 1"}' > report1.json
+  artifacts:
+    paths:
+      - report1.json
+  variables:
+    ARTIFACT_NAME: "Example JSON 1"
+    ARTIFACT_PATH: "report1.json"
+
+second-json:
+  stage: generate
+  extends: .stoat-collect
+  script:
+    - echo '{"random":12345}' > report2.json
+  artifacts:
+    paths:
+      - report2.json
+  variables:
+    ARTIFACT_NAME: "Example JSON 2"
+    ARTIFACT_PATH: "report2.json"
