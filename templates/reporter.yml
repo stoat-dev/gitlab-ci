@@ -12,10 +12,10 @@ stoat-reporter:
   stage: $[[ inputs.stage ]]
   image: alpine:latest
   allow_failure: true
-  before_script:
-    - apk add --no-cache curl busybox
+  before_script: []
   script:
     - |
+      apk add --no-cache curl
       echo "PATH is: $PATH"
       which curl || echo "curl not in PATH"
       ls -l /usr/bin/curl || echo "curl binary missing?"
