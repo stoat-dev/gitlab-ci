@@ -31,31 +31,29 @@ stoat-reporter:
     COMMENT="${COMMENT}|------|--------|--------|\n"
     FOUND_ARTIFACTS=false
 
-    # Get short commit hash
-    SHORT_COMMIT=$(echo "$CI_COMMIT_SHA" | cut -c1-7)
-
-    # Determine job status emoji
-    if [ "$CI_JOB_STATUS" = "success" ]; then
-      STATUS_EMOJI="✅"
-    else
-      STATUS_EMOJI="❌"
-    fi
-
     # Find all ARTIFACT_*_JOB_ID variables
     for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
       JOB_ID=$(eval echo \$$var)
       # Replace _JOB_ID suffix with _NAME and _PATH
       NAME_VAR="${var%_JOB_ID}_NAME"
       PATH_VAR="${var%_JOB_ID}_PATH"
+      COMMIT_VAR="${var%_JOB_ID}_COMMIT"
+      STATUS_VAR="${var%_JOB_ID}_STATUS"
 
       NAME=$(eval echo \$$NAME_VAR)
       PATH=$(eval echo \$$PATH_VAR)
+      SHORT_COMMIT=$(eval echo \$$COMMIT_VAR | cut -c1-7)
+      STATUS=$(eval echo \$$STATUS_VAR)
 
       if [ -n "$NAME" ] && [ -n "$PATH" ] && [ -n "$JOB_ID" ]; then
         FOUND_ARTIFACTS=true
 
         # Construct artifact URL
         ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${PATH}"
+        STATUS_EMOJI="✅"
+        if [ "$STATUS" != "success" ]; then
+          STATUS_EMOJI="❌"
+        fi
 
         # Log to console
         echo "📦 $NAME"
@@ -68,7 +66,7 @@ stoat-reporter:
         COMMENT="${COMMENT}| [$NAME]($ARTIFACT_URL) | \`$SHORT_COMMIT\` | $STATUS_EMOJI |\n"
       fi
     done
-    COMMENT="$COMMENT\n**Powered by [Stoat ↗︎](https://stoat.dev)**\n"
+    COMMENT="$COMMENT\nPowered by [Stoat ↗︎](https://stoat.dev)\n"
 
     # Check if we found any artifacts
     if [ "$FOUND_ARTIFACTS" = false ]; then
