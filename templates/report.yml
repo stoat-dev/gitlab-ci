@@ -47,10 +47,6 @@ spec:
       exit 1
     fi
 
-    echo "=========================================="
-    echo "Stoat Artifact Report"
-    echo "=========================================="
-
     MR_COMMENT=$[[ inputs.mr_comment ]]
     COMMIT_COMMENT=$[[ inputs.commit_comment ]]
 
@@ -69,6 +65,10 @@ spec:
     COMMENT="${COMMENT}| Name | Commit | Status |\n"
     COMMENT="${COMMENT}| :---- | :----: | :----: |\n"
     FOUND_ARTIFACTS=false
+
+    echo "=========================================="
+    echo "Stoat Artifact Report"
+    echo "=========================================="
 
     # Find all ARTIFACT_*_JOB_ID variables
     for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
