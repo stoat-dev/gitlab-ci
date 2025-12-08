@@ -31,13 +31,14 @@ spec:
   before_script:
     - apk add --no-cache curl jq coreutils
   script: |
-    # Check for required tools
-    if ! command -v curl >/dev/null 2>&1; then
+    CURL_COMMAND=$(which curl)
+    if [ -z "$CURL_COMMAND" ]; then
       echo "Error: curl is not installed."
       exit 1
     fi
-    
-    if ! command -v jq >/dev/null 2>&1; then
+
+    JQ_COMMAND=$(which jq)
+    if [ -z "$JQ_COMMAND" ]; then
       echo "Error: jq is not installed."
       exit 1
     fi
@@ -123,20 +124,20 @@ spec:
         MR_NOTES_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
         echo "Fetching existing MR notes..."
 
-        EXISTING_NOTES=$(curl \
+        EXISTING_NOTES=$($CURL_COMMAND \
           --silent \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
           "$MR_NOTES_URL?per_page=100")
 
         # Find existing Stoat comment
-        EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | jq -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | awk 'NR==1')
+        EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | $JQ_COMMAND -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | awk 'NR==1')
 
         if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
           echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
     
           JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
     
-          curl \
+          $CURL_COMMAND \
             --request PUT \
             --header "PRIVATE-TOKEN: $API_TOKEN" \
             --header "Content-Type: application/json" \
@@ -150,7 +151,7 @@ spec:
     
           JSON_PAYLOAD=$(printf '{"body": "%s"}' "$COMMENT_WITH_MARKER")
     
-          curl \
+          $CURL_COMMAND \
             --request POST \
             --header "PRIVATE-TOKEN: $API_TOKEN" \
             --header "Content-Type: application/json" \
@@ -189,7 +190,7 @@ spec:
         COMMENT_URL="$CI_API_V4_URL/projects/$CI_PROJECT_ID/repository/commits/$CI_COMMIT_SHA/comments"
         echo "Comment URL: $COMMENT_URL"
 
-        curl \
+        $CURL_COMMAND \
           --request POST \
           --header "PRIVATE-TOKEN: $API_TOKEN" \
           --header "Content-Type: application/json" \
