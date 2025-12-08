@@ -3,7 +3,7 @@ include:
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/report@$CI_COMMIT_SHA
     inputs:
       stage: report
-      api_token: $CI_JOB_TOKEN
+      api_token: $GITLAB_API_TOKEN
       comment_on:
         - pr
 
