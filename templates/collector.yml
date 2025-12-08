@@ -11,7 +11,8 @@ spec:
         echo "ARTIFACT_${CI_JOB_ID}_NAME=$ARTIFACT_NAME" >> .stoat/job-${CI_JOB_ID}.env
         echo "ARTIFACT_${CI_JOB_ID}_PATH=$ARTIFACT_PATH" >> .stoat/job-${CI_JOB_ID}.env
         echo "ARTIFACT_${CI_JOB_ID}_JOB_ID=$CI_JOB_ID" >> .stoat/job-${CI_JOB_ID}.env
-        echo "Artifact metadata saved for: $ARTIFACT_NAME"
+        echo "ARTIFACT_${CI_JOB_ID}_STATUS=$CI_JOB_STATUS" >> .stoat/job-${CI_JOB_ID}.env
+        echo "Artifact metadata saved for: $ARTIFACT_NAME (status: $CI_JOB_STATUS)"
       else
         echo "Warning: ARTIFACT_NAME or ARTIFACT_PATH not set. Skipping artifact reporter."
       fi

@@ -27,7 +27,19 @@ stoat-reporter:
 
     # Build markdown comment and log artifacts
     COMMENT="### Artifacts\n\n"
+    COMMENT="${COMMENT}| Name | Commit | Status |\n"
+    COMMENT="${COMMENT}|------|--------|--------|\n"
     FOUND_ARTIFACTS=false
+
+    # Get short commit hash
+    SHORT_COMMIT=$(echo "$CI_COMMIT_SHA" | cut -c1-7)
+
+    # Determine job status emoji
+    if [ "$CI_JOB_STATUS" = "success" ]; then
+      STATUS_EMOJI="✅"
+    else
+      STATUS_EMOJI="❌"
+    fi
 
     # Find all ARTIFACT_*_JOB_ID variables
     for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
@@ -43,16 +55,17 @@ stoat-reporter:
         FOUND_ARTIFACTS=true
 
         # Construct artifact URL
-        # GitLab artifacts use Pages domain: {namespace}.gitlab.io/-/{project}/-/jobs/{id}/artifacts/{path}
         ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${PATH}"
 
         # Log to console
         echo "📦 $NAME"
-        echo "   $ARTIFACT_URL"
+        echo "   Commit: $SHORT_COMMIT"
+        echo "   Status: $STATUS_EMOJI"
+        echo "   URL: $ARTIFACT_URL"
         echo ""
 
-        # Add to comment
-        COMMENT="$COMMENT- [$NAME]($ARTIFACT_URL)\n"
+        # Add to comment table
+        COMMENT="${COMMENT}| [$NAME]($ARTIFACT_URL) | \`$SHORT_COMMIT\` | $STATUS_EMOJI |\n"
       fi
     done
     COMMENT="$COMMENT\n**Powered by [Stoat ↗︎](https://stoat.dev)**\n"
