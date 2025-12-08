@@ -5,6 +5,8 @@ include:
       stage: report
       api_token: $GITLAB_API_TOKEN
 
+image: node:22.14.0
+
 stages:
   - generate
   - report
