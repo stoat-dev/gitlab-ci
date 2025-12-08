@@ -31,6 +31,8 @@ spec:
   before_script:
     - apk add --no-cache curl jq coreutils
   script: |
+    set -x
+
     CURL_COMMAND=$(which curl)
     if [ -z "$CURL_COMMAND" ]; then
       echo "Error: curl is not installed."
