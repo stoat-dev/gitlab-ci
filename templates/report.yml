@@ -62,7 +62,7 @@ spec:
     # Build markdown comment and log artifacts
     COMMENT="### Artifacts\n\n"
     COMMENT="${COMMENT}| Name | Commit | Status |\n"
-    COMMENT="${COMMENT}|------|--------|--------|\n"
+    COMMENT="${COMMENT}| :---- | :----: | :----: |\n"
     FOUND_ARTIFACTS=false
 
     # Find all ARTIFACT_*_JOB_ID variables
