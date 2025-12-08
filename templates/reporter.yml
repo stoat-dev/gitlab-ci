@@ -30,6 +30,18 @@ stoat-reporter:
       exit 1
     fi
 
+    JQ_COMMAND=$(which jq)
+    if [ -z "$JQ_COMMAND" ]; then
+      echo "Error: jq is not installed."
+      exit 1
+    fi
+    
+    HEAD_COMMAND=$(which head)
+    if [ -z "$HEAD_COMMAND" ]; then
+      echo "Error: head is not installed."
+      exit 1
+    fi
+
     echo "=========================================="
     echo "Stoat Artifact Reporter"
     echo "=========================================="
@@ -151,7 +163,7 @@ stoat-reporter:
           "$MR_NOTES_URL?per_page=100")
 
         # Find existing Stoat comment
-        EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | jq -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | head -n 1)
+        EXISTING_NOTE_ID=$(echo "$EXISTING_NOTES" | $JQ_COMMAND -r ".[] | select(.body | contains(\"$STOAT_MARKER\")) | .id" | $HEAD_COMMAND -n 1)
 
         if [ -n "$EXISTING_NOTE_ID" ] && [ "$EXISTING_NOTE_ID" != "null" ]; then
           echo "Found existing comment (ID: $EXISTING_NOTE_ID), updating..."
