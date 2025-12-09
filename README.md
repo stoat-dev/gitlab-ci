@@ -2,6 +2,10 @@
 
 Stoat provides GitLab CI/CD components for tracking and reporting artifacts across your pipeline. Automatically generate a summary table of build artifacts with links and status indicators, posted as comments on merge requests or commits.
 
+Live demo: [link](https://gitlab.com/stoat-dev/ci/-/merge_requests/4)
+
+Latest version: %{latest_tag}
+
 > [!note]
 > Stoat CI for GitLab is in alpha stage. The overall design and interfaces are subject to change based on user feedback.
 
