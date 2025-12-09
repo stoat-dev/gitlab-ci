@@ -6,11 +6,19 @@ Stoat provides GitLab CI/CD components for tracking and reporting artifacts acro
 
 ### 1. Add Components to Your Pipeline
 
-Include the components in `.gitlab-ci.yml`, and add a `report` stage:
+Include the components in `.gitlab-ci.yml` and define the artifacts you want to track:
 
 ```yaml
 include:
   - component: gitlab.com/stoat-dev/ci/collect@main
+    inputs:
+      artifacts:
+        - name: "Frontend Build"
+          path: "dist/index.html"
+        - name: "Backend Binary"
+          path: "bin/server"
+        - name: "Test Coverage"
+          path: "coverage/index.html"
   - component: gitlab.com/stoat-dev/ci/report@main
     inputs:
       api_token: $GITLAB_API_TOKEN
@@ -27,15 +35,15 @@ stages:
 3. Copy the generated token.
 4. Go to **Settings → CI/CD → Variables**
 5. Add a new variable:
-  - **Key**: `GITLAB_API_TOKEN`
-  - **Value**: [paste your token]
-  - **Type**: Variable
-  - **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
-  - **Flags**: Check "Mask variable" to hide it in logs
+- **Key**: `GITLAB_API_TOKEN`
+- **Value**: [paste your token]
+- **Type**: Variable
+- **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
+- **Flags**: Check "Mask variable" to hide it in logs
 
-### 4. Track Your Artifacts
+### 3. Track Your Artifacts
 
-For each job that produces artifacts you want to track, extend `.stoat-collect` and set the required variables:
+For each job that produces artifacts, simply extend `.stoat-collect`:
 
 ```yaml
 build-frontend:
@@ -46,9 +54,6 @@ build-frontend:
   artifacts:
     paths:
       - dist/
-  variables:
-    ARTIFACT_NAME: "Frontend Build"
-    ARTIFACT_PATH: "dist/index.html"
 
 build-backend:
   stage: build
@@ -58,12 +63,50 @@ build-backend:
   artifacts:
     paths:
       - bin/
-  variables:
-    ARTIFACT_NAME: "Backend Binary"
-    ARTIFACT_PATH: "bin/server"
+
+test-suite:
+  stage: test
+  extends: .stoat-collect
+  script:
+    - npm test
+  artifacts:
+    paths:
+      - coverage/
 ```
 
+**That's it!** Each job automatically reports any artifacts that match the paths you defined in the component inputs.
+
+> [!note]
+> The path defined in Stoat collect component points to the entrypoint of the artifact,
+> while the job's artifact path should include the entire directory containing all relevant files.
+> For example, for test coverage report, the job's artifact path is `coverage/lcov-report`,
+> and the Stoat collect path is `coverage/lcov-report/index.html`.
+
 ## Configuration
+
+### Artifact Configuration
+
+Define all artifacts you want to track in the `collect` component inputs:
+
+```yaml
+include:
+  - component: gitlab.com/stoat-dev/ci/collect@main
+    inputs:
+      artifacts:
+        - name: "Frontend Build"
+          path: "dist/index.html"
+        - name: "Backend Binary"
+          path: "bin/server"
+        - name: "Test Coverage"
+          path: "coverage/index.html"
+        - name: "API Documentation"
+          path: "docs/api/index.html"
+```
+
+**How it works:**
+- Jobs extending `.stoat-collect` check which artifacts exist in their workspace
+- Only artifacts that actually exist are reported
+- Multiple jobs can produce different artifacts from the same list
 
 ### Reporter Options
 
@@ -82,25 +125,23 @@ include:
 
 **Note:** If both `mr_comment` and `commit_comment` are enabled, the commit comment will be skipped when running in an MR context to avoid duplicates.
 
-### Collector Variables
-
-Each job using `.stoat-collect` requires:
-
-- `ARTIFACT_NAME`: Display name for the artifact in the report
-- `ARTIFACT_PATH`: Path to the artifact file (used to generate the link)
-
 ## Example Output
 
 The reporter generates a comment like this on your merge request:
 
 ### Artifacts
 
-| Name | Commit | Status |
-| :---- | :----: | :----: |
-| Frontend Build | `a1b2c3d` | ✅ |
-| Backend Binary | `a1b2c3d` | ✅ |
+| Job | Name | Commit | Status |
+| :---- | :---- | :----: | :----: |
+| `build-frontend` | Frontend Build | `a1b2c3d` | ✅ |
+| `build-backend` | Backend Binary | `a1b2c3d` | ✅ |
+| `test-suite` | Test Coverage | `a1b2c3d` | ✅ |
 
-Powered by [Stoat ↗︎️](https://stoat.dev)
+Powered by [Stoat ↗︎](https://stoat.dev)
+
+- **Job name** links to the job log
+- **Artifact name** links to the artifact file
+- **Commit hash** links to the commit page
 
 ## Support
 
