@@ -1,5 +1,11 @@
 include:
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/collect@$CI_COMMIT_SHA
+    inputs:
+      artifacts:
+        - name: "Example JSON 1"
+          path: "report1.json"
+        - name: "Example JSON 2"
+          path: "report2.json"
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/report@$CI_COMMIT_SHA
     inputs:
       stage: report

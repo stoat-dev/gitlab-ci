@@ -1,5 +1,9 @@
 spec:
-  inputs: {}
+  inputs:
+    artifacts:
+      type: array
+      description: "List of artifacts to collect metadata for. Each artifact should have 'name' and 'path' fields."
+      default: []
 ---
 
 # Hidden job template that collects artifact metadata
@@ -7,19 +11,19 @@ spec:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
-  after_script:
-    - |
-      if [ -n "$ARTIFACT_NAME" ] && [ -n "$ARTIFACT_PATH" ]; then
-        mkdir -p .stoat
-        echo "ARTIFACT_${CI_JOB_ID}_NAME=$ARTIFACT_NAME" >> .stoat/job-${CI_JOB_ID}.env
-        echo "ARTIFACT_${CI_JOB_ID}_PATH=$ARTIFACT_PATH" >> .stoat/job-${CI_JOB_ID}.env
-        echo "ARTIFACT_${CI_JOB_ID}_JOB_ID=$CI_JOB_ID" >> .stoat/job-${CI_JOB_ID}.env
-        echo "ARTIFACT_${CI_JOB_ID}_COMMIT=$CI_COMMIT_SHA" >> .stoat/job-${CI_JOB_ID}.env
-        echo "ARTIFACT_${CI_JOB_ID}_STATUS=$CI_JOB_STATUS" >> .stoat/job-${CI_JOB_ID}.env
-        echo "Artifact metadata saved for: $ARTIFACT_NAME (commit: $CI_COMMIT_SHA, status: $CI_JOB_STATUS)"
-      else
-        echo "Warning: ARTIFACT_NAME or ARTIFACT_PATH not set. Skipping artifact report."
-      fi
+  after_script: |
+    echo "Input artifacts: $[[ inputs.artifacts ]]"
+    if [ -n "$ARTIFACT_NAME" ] && [ -n "$ARTIFACT_PATH" ]; then
+      mkdir -p .stoat
+      echo "ARTIFACT_${CI_JOB_ID}_NAME=$ARTIFACT_NAME" >> .stoat/job-${CI_JOB_ID}.env
+      echo "ARTIFACT_${CI_JOB_ID}_PATH=$ARTIFACT_PATH" >> .stoat/job-${CI_JOB_ID}.env
+      echo "ARTIFACT_${CI_JOB_ID}_JOB_ID=$CI_JOB_ID" >> .stoat/job-${CI_JOB_ID}.env
+      echo "ARTIFACT_${CI_JOB_ID}_COMMIT=$CI_COMMIT_SHA" >> .stoat/job-${CI_JOB_ID}.env
+      echo "ARTIFACT_${CI_JOB_ID}_STATUS=$CI_JOB_STATUS" >> .stoat/job-${CI_JOB_ID}.env
+      echo "Artifact metadata saved for: $ARTIFACT_NAME (commit: $CI_COMMIT_SHA, status: $CI_JOB_STATUS)"
+    else
+      echo "Warning: ARTIFACT_NAME or ARTIFACT_PATH not set. Skipping artifact report."
+    fi
   artifacts:
     reports:
       dotenv: .stoat/job-${CI_JOB_ID}.env
