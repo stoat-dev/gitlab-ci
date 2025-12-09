@@ -76,8 +76,11 @@ spec:
       if [ -n "$NAME" ] && [ -n "$FILE_PATH" ] && [ -n "$JOB_ID" ]; then
         FOUND_ARTIFACTS=true
 
-        # Construct artifact URL
+        # Construct URLs
         ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${FILE_PATH}"
+        JOB_URL="${CI_PROJECT_URL}/-/jobs/${JOB_ID}"
+        COMMIT_URL="${CI_PROJECT_URL}/-/commit/${COMMIT}"
+    
         STATUS_EMOJI="✅"
         if [ "$STATUS" != "success" ]; then
           STATUS_EMOJI="❌"
@@ -91,8 +94,8 @@ spec:
         echo "   URL: $ARTIFACT_URL"
         echo ""
 
-        # Add to comment table
-        COMMENT="${COMMENT}| \`$JOB_NAME\` | [$NAME]($ARTIFACT_URL) | \`$SHORT_COMMIT\` | $STATUS_EMOJI |\n"
+        # Add to comment table with linked job name and commit
+        COMMENT="${COMMENT}| [\`$JOB_NAME\`]($JOB_URL) | [$NAME]($ARTIFACT_URL) | [\`$SHORT_COMMIT\`]($COMMIT_URL) | $STATUS_EMOJI |\n"
       fi
     done
     COMMENT="$COMMENT\nPowered by [Stoat ↗︎](https://stoat.dev)\n"
