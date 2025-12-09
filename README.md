@@ -13,7 +13,7 @@ Include the components in `.gitlab-ci.yml` and define the artifacts you want to 
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/collect@main
+  - component: gitlab.com/stoat-dev/ci/collect@%{latest_tag}
     inputs:
       artifacts:
         - name: "Frontend Build"
@@ -22,7 +22,7 @@ include:
           path: "bin/server"
         - name: "Test Coverage"
           path: "coverage/index.html"
-  - component: gitlab.com/stoat-dev/ci/report@main
+  - component: gitlab.com/stoat-dev/ci/report@%{latest_tag}
     inputs:
       api_token: $GITLAB_API_TOKEN
 
@@ -93,7 +93,7 @@ Define all artifacts you want to track in the `collect` component inputs:
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/collect@main
+  - component: gitlab.com/stoat-dev/ci/collect@%{latest_tag}
     inputs:
       artifacts:
         - name: "Frontend Build"
@@ -117,7 +117,7 @@ Customize the reporter behavior with inputs:
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/report@main
+  - component: gitlab.com/stoat-dev/ci/report@%{latest_tag}
     inputs:
       api_token: $GITLAB_API_TOKEN
       job-name: "artifact-report"          # Custom job name (default: "stoat-report")
