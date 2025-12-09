@@ -48,8 +48,8 @@ spec:
 
     # Build markdown comment and log artifacts
     COMMENT="### Artifacts\n\n"
-    COMMENT="${COMMENT}| Name | Commit | Status |\n"
-    COMMENT="${COMMENT}| :---- | :----: | :----: |\n"
+    COMMENT="${COMMENT}| Job | Name | Commit | Status |\n"
+    COMMENT="${COMMENT}| :---- | :---- | :----: | :----: |\n"
     FOUND_ARTIFACTS=false
 
     echo "=========================================="
@@ -59,14 +59,16 @@ spec:
     # Find all ARTIFACT_*_JOB_ID variables
     for var in $(env | grep "^ARTIFACT_.*_JOB_ID=" | cut -d= -f1); do
       JOB_ID=$(eval echo \$$var)
-      # Replace _JOB_ID suffix with _NAME and _PATH
+      # Replace _JOB_ID suffix with _NAME, _PATH, _JOB_NAME, etc.
       NAME_VAR="${var%_JOB_ID}_NAME"
       FILE_PATH_VAR="${var%_JOB_ID}_PATH"
+      JOB_NAME_VAR="${var%_JOB_ID}_JOB_NAME"
       COMMIT_VAR="${var%_JOB_ID}_COMMIT"
       STATUS_VAR="${var%_JOB_ID}_STATUS"
 
       NAME=$(eval echo \$$NAME_VAR)
       FILE_PATH=$(eval echo \$$FILE_PATH_VAR)
+      JOB_NAME=$(eval echo \$$JOB_NAME_VAR)
       COMMIT=$(eval echo \$$COMMIT_VAR)
       SHORT_COMMIT="${COMMIT:0:7}"
       STATUS=$(eval echo \$$STATUS_VAR)
@@ -74,8 +76,11 @@ spec:
       if [ -n "$NAME" ] && [ -n "$FILE_PATH" ] && [ -n "$JOB_ID" ]; then
         FOUND_ARTIFACTS=true
 
-        # Construct artifact URL
+        # Construct URLs
         ARTIFACT_URL="https://${CI_PROJECT_ROOT_NAMESPACE}.${CI_PAGES_DOMAIN}/-/${CI_PROJECT_NAME}/-/jobs/${JOB_ID}/artifacts/${FILE_PATH}"
+        JOB_URL="${CI_PROJECT_URL}/-/jobs/${JOB_ID}"
+        COMMIT_URL="${CI_PROJECT_URL}/-/commit/${COMMIT}"
+    
         STATUS_EMOJI="✅"
         if [ "$STATUS" != "success" ]; then
           STATUS_EMOJI="❌"
@@ -83,13 +88,14 @@ spec:
 
         # Log to console
         echo "📦 $NAME"
+        echo "   Job: $JOB_NAME"
         echo "   Commit: $SHORT_COMMIT"
         echo "   Status: $STATUS_EMOJI"
         echo "   URL: $ARTIFACT_URL"
         echo ""
 
-        # Add to comment table
-        COMMENT="${COMMENT}| [$NAME]($ARTIFACT_URL) | \`$SHORT_COMMIT\` | $STATUS_EMOJI |\n"
+        # Add to comment table with linked job name and commit
+        COMMENT="${COMMENT}| [\`$JOB_NAME\`]($JOB_URL) | [$NAME]($ARTIFACT_URL) | [\`$SHORT_COMMIT\`]($COMMIT_URL) | $STATUS_EMOJI |\n"
       fi
     done
     COMMENT="$COMMENT\nPowered by [Stoat ↗︎](https://stoat.dev)\n"

@@ -1,5 +1,15 @@
 include:
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/collect@$CI_COMMIT_SHA
+    inputs:
+      artifacts:
+        - name: "Example JSON 1"
+          path: "report1.json"
+        - name: "Example JSON 2"
+          path: "report2.json"
+        - name: "Build Output"
+          path: "dist/bundle.js"
+        - name: "Test Results"
+          path: "test-results.xml"
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/report@$CI_COMMIT_SHA
     inputs:
       stage: report
@@ -18,9 +28,6 @@ first-json:
   artifacts:
     paths:
       - report1.json
-  variables:
-    ARTIFACT_NAME: "Example JSON 1"
-    ARTIFACT_PATH: "report1.json"
 
 second-json:
   stage: generate
@@ -30,6 +37,22 @@ second-json:
   artifacts:
     paths:
       - report2.json
-  variables:
-    ARTIFACT_NAME: "Example JSON 2"
-    ARTIFACT_PATH: "report2.json"
+
+build-app:
+  stage: generate
+  extends: .stoat-collect
+  script:
+    - mkdir -p dist
+    - echo "console.log('app');" > dist/bundle.js
+  artifacts:
+    paths:
+      - dist/
+
+test-suite:
+  stage: generate
+  extends: .stoat-collect
+  script:
+    - echo '<?xml version="1.0"?><testsuites></testsuites>' > test-results.xml
+  artifacts:
+    paths:
+      - test-results.xml
