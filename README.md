@@ -4,8 +4,6 @@ Stoat provides GitLab CI/CD components for tracking and reporting artifacts acro
 
 Live demo: [link](https://gitlab.com/stoat-dev/ci/-/merge_requests/4)
 
-Latest version: %{latest_tag}
-
 > [!note]
 > Stoat CI for GitLab is in alpha stage. The overall design and interfaces are subject to change based on user feedback.
 
@@ -17,7 +15,7 @@ Include the components in `.gitlab-ci.yml` and define the artifacts you want to 
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/collect@%{latest_tag}
+  - component: gitlab.com/stoat-dev/ci/collect@<VERSION>
     inputs:
       artifacts:
         - name: "Frontend Build"
@@ -26,7 +24,7 @@ include:
           path: "bin/server"
         - name: "Test Coverage"
           path: "coverage/index.html"
-  - component: gitlab.com/stoat-dev/ci/report@%{latest_tag}
+  - component: gitlab.com/stoat-dev/ci/report@<VERSION>
     inputs:
       api_token: $GITLAB_API_TOKEN
 
@@ -97,7 +95,7 @@ Define all artifacts you want to track in the `collect` component inputs:
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/collect@%{latest_tag}
+  - component: gitlab.com/stoat-dev/ci/collect@<VERSION>
     inputs:
       artifacts:
         - name: "Frontend Build"
@@ -121,7 +119,7 @@ Customize the reporter behavior with inputs:
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/report@%{latest_tag}
+  - component: gitlab.com/stoat-dev/ci/report@<VERSION>
     inputs:
       api_token: $GITLAB_API_TOKEN
       job-name: "artifact-report"          # Custom job name (default: "stoat-report")
