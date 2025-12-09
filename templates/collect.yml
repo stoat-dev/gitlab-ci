@@ -55,18 +55,23 @@ spec:
           commit_sha = os.environ.get('CI_COMMIT_SHA')
           job_status = os.environ.get('CI_JOB_STATUS', 'unknown')
 
+          # Always create the directory and file, even if empty
+          os.makedirs('.stoat', exist_ok=True)
+          env_file = f".stoat/job-{job_id}.env"
+
           if not artifacts_input or artifacts_input == '[]':
               print("ℹ️  No artifacts configured in component inputs")
+              # Create empty file so GitLab doesn't fail
+              open(env_file, 'w').close()
               return 0
 
           artifacts = parse_ruby_array(artifacts_input)
 
           if not artifacts:
               print("ℹ️  Could not parse any artifacts from input")
+              # Create empty file so GitLab doesn't fail
+              open(env_file, 'w').close()
               return 0
-
-          os.makedirs('.stoat', exist_ok=True)
-          env_file = f".stoat/job-{job_id}.env"
 
           artifact_count = 0
           with open(env_file, 'w') as f:
