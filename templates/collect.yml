@@ -114,7 +114,8 @@ spec:
 
       # Run the artifact collector
       echo "Processing artifacts for job: $CI_JOB_NAME"
-      ARTIFACTS_INPUT="$[[ inputs.artifacts ]]" python3 /tmp/collect_artifacts.py
+      export ARTIFACTS_INPUT='$[[ inputs.artifacts ]]'
+      python3 /tmp/collect_artifacts.py
   artifacts:
     reports:
       dotenv: .stoat/job-${CI_JOB_ID}.env
