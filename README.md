@@ -1,6 +1,9 @@
-# Stoat CI
+# Stoat CI for GitLab (Alpha)
 
 Stoat provides GitLab CI/CD components for tracking and reporting artifacts across your pipeline. Automatically generate a summary table of build artifacts with links and status indicators, posted as comments on merge requests or commits.
+
+> [!note]
+> Stoat CI for GitLab is in alpha stage. The overall design and interfaces are subject to change based on user feedback.
 
 ## Installation
 
@@ -123,7 +126,11 @@ include:
       commit_comment: false                # Post to commit (default: false)
 ```
 
-**Note:** If both `mr_comment` and `commit_comment` are enabled, the commit comment will be skipped when running in an MR context to avoid duplicates.
+> [!note]
+> If both `mr_comment` and `commit_comment` are enabled, the commit comment will be skipped when running in an MR context to avoid duplicates.
+
+> [!warning]
+> If both `mr_comment` and `commit_comment` are enabled, it is possible that two comments will be posted when an MR is created, one for the MR and one for the commit. The Stoat report component will not run for the commit when an MR is created. However, the commit pipeline may already kick off before an MR is created. To avoid this, you can disable `commit_comment` and only enable `mr_comment`.
 
 ## Example Output
 
@@ -147,6 +154,19 @@ Powered by [Stoat ↗︎](https://stoat.dev)
 
 - **Issues**: [gitlab.com/stoat-dev/ci/issues](https://gitlab.com/stoat-dev/ci/-/issues)
 - **Website**: [stoat.dev](https://stoat.dev)
+
+## Tentative Roadmap
+
+- Update the `stoat` CLI to integrate with GitLab CI/CD with one command
+- Track runtime metrics (e.g., test duration, memory usage)
+  - This may not be necessary given GitLab's built-in metrics dashboard
+- Add GitLab app and backend server for smoother integration
+  - This should eliminate the necessity to create personal / group access tokens
+- Enable users to connect into the runner for real-time debugging
+
+## CHANGELOG
+
+See [CHANGELOG.md](./CHANGELOG.md)
 
 ## License
 
