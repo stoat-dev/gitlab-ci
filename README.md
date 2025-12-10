@@ -278,7 +278,7 @@ include:
 
 ### Per-Job Customization
 
-Disable the connet component for specific jobs using variables:
+Disable the connect component for specific jobs:
 
 ```yaml
 test-job:
@@ -289,7 +289,19 @@ test-job:
     - npm run test
 ```
 
-Add custom hostname suffix for easier identification:
+Override install flags per job:
+
+```yaml
+test-job:
+  extends: .stoat-connect
+  variables:
+    INSTALL_TAILSCALE: "true"      # Install Tailscale for this job only
+    INSTALL_SSH_SERVER: "true"     # Install SSH server for this job only
+  script:
+    - npm run test
+```
+
+Add custom hostname suffix:
 
 ```yaml
 test-job:
