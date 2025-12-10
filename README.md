@@ -266,11 +266,15 @@ include:
   - component: $CI_SERVER_FQDN/stoat-dev/ci/connect@<VERSION>
     inputs:
       tailscale_auth_key: $TAILSCALE_AUTH_KEY
+      enabled: true                         # Optional: Enable/disable (default: true)
+      install_tailscale: false              # Optional: Install if missing (default: false)
+      install_ssh_server: false             # Optional: Install SSH if missing (default: false)
       ssh_user: "gitlab-runner"             # Optional: SSH username (defaults to current user)
-      enabled: true                         # Optional: Enable/disable (defaults to true)
-      generate_ssh_key: false               # Optional: Generate SSH key pair (defaults to false)
+      generate_ssh_key: false               # Optional: Generate SSH key pair (default: false)
       public_ssh_key: $MY_SSH_PUBLIC_KEY    # Optional: Your public SSH key to add to runner
 ```
+
+**Note**: `install_tailscale` and `install_ssh_server` require explicit opt-in (set to `true`). Without these flags, the component skips installation if packages are missing, protecting your runner from unexpected modifications.
 
 ### Per-Job Customization
 

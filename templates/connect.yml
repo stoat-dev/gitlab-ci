@@ -65,26 +65,53 @@ spec:
 
       echo "Detected OS: $OS_ID $OS_VERSION_ID"
 
-      # Install Tailscale based on OS
-      case "$OS_ID" in
-        ubuntu|debian)
-          echo "Installing Tailscale on Debian/Ubuntu..."
-          curl -fsSL https://tailscale.com/install.sh | sh
-          ;;
-        centos|rhel|fedora|rocky|almalinux)
-          echo "Installing Tailscale on RHEL/CentOS/Fedora..."
-          curl -fsSL https://tailscale.com/install.sh | sh
-          ;;
-        alpine)
-          echo "Installing Tailscale on Alpine..."
-          apk add --no-cache tailscale
-          ;;
-        *)
-          echo "❌ Unsupported OS: $OS_ID"
-          echo "ℹ️ Tailscale installation failed, continuing job without debug access"
+      # Check if Tailscale is installed
+      if ! command -v tailscale >/dev/null 2>&1; then
+        INSTALL_TAILSCALE="${INSTALL_TAILSCALE:-$[[ inputs.install_tailscale ]]}"
+
+        if [ "$INSTALL_TAILSCALE" != "true" ]; then
+          echo "❌ Tailscale is not installed"
+          echo "ℹ️ Set 'install_tailscale: true' to automatically install Tailscale"
+          echo "ℹ️ Continuing job without debug access"
           exit 0
-          ;;
-      esac
+        fi
+
+        # Install Tailscale based on OS
+        echo "Installing Tailscale..."
+        case "$OS_ID" in
+          ubuntu|debian)
+            echo "Installing Tailscale on Debian/Ubuntu..."
+            curl -fsSL https://tailscale.com/install.sh | sh || {
+              echo "❌ Failed to install Tailscale"
+              echo "ℹ️ Continuing job without debug access"
+              exit 0
+            }
+            ;;
+          centos|rhel|fedora|rocky|almalinux)
+            echo "Installing Tailscale on RHEL/CentOS/Fedora..."
+            curl -fsSL https://tailscale.com/install.sh | sh || {
+              echo "❌ Failed to install Tailscale"
+              echo "ℹ️ Continuing job without debug access"
+              exit 0
+            }
+            ;;
+          alpine)
+            echo "Installing Tailscale on Alpine..."
+            apk add --no-cache tailscale || {
+              echo "❌ Failed to install Tailscale"
+              echo "ℹ️ Continuing job without debug access"
+              exit 0
+            }
+            ;;
+          *)
+            echo "❌ Unsupported OS: $OS_ID"
+            echo "ℹ️ Tailscale installation failed, continuing job without debug access"
+            exit 0
+            ;;
+        esac
+      else
+        echo "✅ Tailscale is already installed"
+      fi
 
       # Log installation time
       INSTALL_END=$(date +%s)
@@ -194,51 +221,66 @@ spec:
       fi
 
       if [ "$SSH_SERVER_RUNNING" = false ]; then
-        echo "⚠️ SSH server is not running"
-        echo "Attempting to install and start SSH server..."
+        INSTALL_SSH_SERVER="${INSTALL_SSH_SERVER:-$[[ inputs.install_ssh_server ]]}"
 
-        case "$OS_ID" in
-          ubuntu|debian)
-            if ! command -v sshd >/dev/null 2>&1; then
-              echo "Installing openssh-server..."
-              apt-get update -qq
-              DEBIAN_FRONTEND=noninteractive apt-get install -y openssh-server
-            fi
-            systemctl enable ssh 2>/dev/null || true
-            systemctl start ssh 2>/dev/null || service ssh start 2>/dev/null || true
-            ;;
-          centos|rhel|fedora|rocky|almalinux)
-            if ! command -v sshd >/dev/null 2>&1; then
-              echo "Installing openssh-server..."
-              yum install -y openssh-server
-            fi
-            systemctl enable sshd 2>/dev/null || true
-            systemctl start sshd 2>/dev/null || service sshd start 2>/dev/null || true
-            ;;
-          alpine)
-            if ! command -v sshd >/dev/null 2>&1; then
-              echo "Installing openssh-server..."
-              apk add --no-cache openssh-server
-            fi
-            rc-update add sshd 2>/dev/null || true
-            rc-service sshd start 2>/dev/null || /usr/sbin/sshd || true
-            ;;
-          *)
-            echo "❌ Unsupported OS for automatic SSH installation: $OS_ID"
-            echo "⚠️ Please ensure SSH server is installed and running manually"
-            ;;
-        esac
-
-        # Verify SSH is now running
-        sleep 2
-        if pgrep -x sshd >/dev/null 2>&1; then
-          echo "✅ SSH server is now running"
-          SSH_SERVER_RUNNING=true
+        if [ "$INSTALL_SSH_SERVER" != "true" ]; then
+          echo "⚠️ SSH server is not running"
+          echo "ℹ️ Set 'install_ssh_server: true' to automatically install/start SSH server"
+          echo "ℹ️ SSH access may not be available"
         else
-          echo "❌ Failed to start SSH server"
-          echo "❌ SSH access will not be available"
-          echo "⚠️ You may need to install and configure SSH server manually"
-          echo "⚠️ Or run this job with sufficient permissions (sudo may be required)"
+          echo "⚠️ SSH server is not running"
+          echo "Attempting to install and start SSH server..."
+
+          case "$OS_ID" in
+            ubuntu|debian)
+              if ! command -v sshd >/dev/null 2>&1; then
+                echo "Installing openssh-server..."
+                apt-get update -qq 2>&1 || true
+                DEBIAN_FRONTEND=noninteractive apt-get install -y openssh-server 2>&1 || {
+                  echo "❌ Failed to install SSH server"
+                  echo "ℹ️ SSH access may not be available"
+                }
+              fi
+              systemctl enable ssh 2>/dev/null || true
+              systemctl start ssh 2>/dev/null || service ssh start 2>/dev/null || true
+              ;;
+            centos|rhel|fedora|rocky|almalinux)
+              if ! command -v sshd >/dev/null 2>&1; then
+                echo "Installing openssh-server..."
+                yum install -y openssh-server 2>&1 || {
+                  echo "❌ Failed to install SSH server"
+                  echo "ℹ️ SSH access may not be available"
+                }
+              fi
+              systemctl enable sshd 2>/dev/null || true
+              systemctl start sshd 2>/dev/null || service sshd start 2>/dev/null || true
+              ;;
+            alpine)
+              if ! command -v sshd >/dev/null 2>&1; then
+                echo "Installing openssh-server..."
+                apk add --no-cache openssh-server 2>&1 || {
+                  echo "❌ Failed to install SSH server"
+                  echo "ℹ️ SSH access may not be available"
+                }
+              fi
+              rc-update add sshd 2>/dev/null || true
+              rc-service sshd start 2>/dev/null || /usr/sbin/sshd 2>/dev/null || true
+              ;;
+            *)
+              echo "❌ Unsupported OS for SSH installation: $OS_ID"
+              echo "ℹ️ SSH access may not be available"
+              ;;
+          esac
+
+          # Verify SSH is now running
+          sleep 2
+          if pgrep -x sshd >/dev/null 2>&1; then
+            echo "✅ SSH server is now running"
+            SSH_SERVER_RUNNING=true
+          else
+            echo "❌ Failed to start SSH server"
+            echo "ℹ️ SSH access may not be available"
+          fi
         fi
       fi
 
