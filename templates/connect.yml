@@ -11,6 +11,14 @@ spec:
       type: boolean
       description: "Enable Tailscale debug access for this job"
       default: true
+    generate_ssh_key:
+      type: boolean
+      description: "Generate a new SSH key pair for this job and log the private key"
+      default: false
+    public_ssh_key:
+      type: string
+      description: "Public SSH key to add to authorized_keys (optional)"
+      default: ""
 ---
 
 # Hidden job template that sets up Tailscale for remote debugging
@@ -26,10 +34,10 @@ spec:
       echo "=========================================="
       echo "Installing Tailscale for remote debugging"
       echo "=========================================="
-      
+
       # Start installation timer
       INSTALL_START=$(date +%s)
-      
+
       # Detect OS
       if [ -f /etc/os-release ]; then
         . /etc/os-release
@@ -39,9 +47,9 @@ spec:
         echo "❌ Could not detect OS, /etc/os-release not found"
         exit 1
       fi
-      
+
       echo "Detected OS: $OS_ID $OS_VERSION_ID"
-      
+
       # Install Tailscale based on OS
       case "$OS_ID" in
         ubuntu|debian)
@@ -62,23 +70,23 @@ spec:
           exit 0
           ;;
       esac
-      
+
       # Log installation time
       INSTALL_END=$(date +%s)
       INSTALL_DURATION=$((INSTALL_END - INSTALL_START))
       echo "✅ Tailscale installed in ${INSTALL_DURATION} seconds"
       echo ""
-      
+
       # Connect to Tailscale
       echo "Connecting to Tailnet..."
       TAILSCALE_AUTH_KEY="${TAILSCALE_AUTH_KEY:-$[[ inputs.tailscale_auth_key ]]}"
-      
+
       if [ -z "$TAILSCALE_AUTH_KEY" ]; then
         echo "❌ TAILSCALE_AUTH_KEY not set"
         echo "ℹ️  Skipping Tailscale setup, continuing job without debug access"
         exit 0
       fi
-      
+
       # Generate hostname for this runner
       HOSTNAME_SUFFIX="${TAILSCALE_HOSTNAME_SUFFIX:-}"
       if [ -n "$HOSTNAME_SUFFIX" ]; then
@@ -86,28 +94,185 @@ spec:
       else
         TAILSCALE_HOSTNAME="gitlab-${CI_JOB_NAME_SLUG}-${CI_PIPELINE_ID}"
       fi
-      
+
       tailscale up --authkey="$TAILSCALE_AUTH_KEY" --hostname="$TAILSCALE_HOSTNAME" --accept-routes
-      
+
       if [ $? -ne 0 ]; then
         echo "❌ Failed to connect to Tailscale"
         echo "ℹ️  Continuing job without debug access"
         exit 0
       fi
-      
+
       echo "✅ Connected to Tailnet"
       echo ""
-      
-      # Get Tailscale IPs
-      IPV4=$(tailscale ip -4 2>/dev/null || echo "N/A")
-      IPV6=$(tailscale ip -6 2>/dev/null || echo "N/A")
-      
+
+      # Set up SSH access
+      echo "=========================================="
+      echo "Setting up SSH access..."
+      echo "=========================================="
+
       # Determine SSH user
       SSH_USER="${SSH_USER:-$[[ inputs.ssh_user ]]}"
       if [ -z "$SSH_USER" ]; then
         SSH_USER="${USER:-$(whoami)}"
       fi
-      
+
+      echo "SSH user: $SSH_USER"
+
+      # Check if SSH server is installed and running
+      SSH_SERVER_RUNNING=false
+      if command -v systemctl >/dev/null 2>&1; then
+        if systemctl is-active --quiet ssh || systemctl is-active --quiet sshd; then
+          SSH_SERVER_RUNNING=true
+          echo "✅ SSH server is running"
+        fi
+      elif command -v service >/dev/null 2>&1; then
+        if service ssh status >/dev/null 2>&1 || service sshd status >/dev/null 2>&1; then
+          SSH_SERVER_RUNNING=true
+          echo "✅ SSH server is running"
+        fi
+      elif pgrep -x sshd >/dev/null; then
+        SSH_SERVER_RUNNING=true
+        echo "✅ SSH server is running"
+      fi
+
+      if [ "$SSH_SERVER_RUNNING" = false ]; then
+        echo "⚠️  SSH server is not running"
+        echo "Attempting to install and start SSH server..."
+
+        case "$OS_ID" in
+          ubuntu|debian)
+            if ! command -v sshd >/dev/null 2>&1; then
+              echo "Installing openssh-server..."
+              apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y openssh-server
+            fi
+            systemctl enable ssh 2>/dev/null || true
+            systemctl start ssh 2>/dev/null || service ssh start 2>/dev/null || true
+            ;;
+          centos|rhel|fedora|rocky|almalinux)
+            if ! command -v sshd >/dev/null 2>&1; then
+              echo "Installing openssh-server..."
+              yum install -y openssh-server
+            fi
+            systemctl enable sshd 2>/dev/null || true
+            systemctl start sshd 2>/dev/null || service sshd start 2>/dev/null || true
+            ;;
+          alpine)
+            if ! command -v sshd >/dev/null 2>&1; then
+              echo "Installing openssh-server..."
+              apk add --no-cache openssh-server
+            fi
+            rc-update add sshd 2>/dev/null || true
+            rc-service sshd start 2>/dev/null || /usr/sbin/sshd || true
+            ;;
+          *)
+            echo "❌ Unsupported OS for automatic SSH installation: $OS_ID"
+            echo "⚠️  Please ensure SSH server is installed and running manually"
+            ;;
+        esac
+
+        # Verify SSH is now running
+        sleep 2
+        if pgrep -x sshd >/dev/null 2>&1; then
+          echo "✅ SSH server is now running"
+          SSH_SERVER_RUNNING=true
+        else
+          echo "❌ Failed to start SSH server"
+          echo "❌ SSH access will not be available"
+          echo "⚠️  You may need to install and configure SSH server manually"
+          echo "⚠️  Or run this job with sufficient permissions (sudo may be required)"
+        fi
+      fi
+
+      # Set up SSH keys
+      GENERATE_SSH_KEY="${GENERATE_SSH_KEY:-$[[ inputs.generate_ssh_key ]]}"
+      PUBLIC_SSH_KEY="${PUBLIC_SSH_KEY:-$[[ inputs.public_ssh_key ]]}"
+
+      SSH_KEY_GENERATED=false
+      SSH_KEY_ADDED=false
+      PRIVATE_KEY_PATH=""
+
+      # Generate SSH key if requested
+      if [ "$GENERATE_SSH_KEY" = "true" ]; then
+        echo ""
+        echo "Generating SSH key pair..."
+
+        # Create temporary SSH key
+        TEMP_KEY_DIR="/tmp/stoat-ssh-$$"
+        mkdir -p "$TEMP_KEY_DIR"
+        chmod 700 "$TEMP_KEY_DIR"
+
+        PRIVATE_KEY_PATH="$TEMP_KEY_DIR/id_rsa"
+        PUBLIC_KEY_PATH="$TEMP_KEY_DIR/id_rsa.pub"
+
+        ssh-keygen -t rsa -b 4096 -f "$PRIVATE_KEY_PATH" -N "" -C "stoat-debug-${CI_JOB_ID}" >/dev/null 2>&1
+
+        if [ $? -eq 0 ]; then
+          echo "✅ SSH key pair generated"
+          SSH_KEY_GENERATED=true
+
+          # Add generated public key to authorized_keys
+          PUBLIC_SSH_KEY=$(cat "$PUBLIC_KEY_PATH")
+        else
+          echo "❌ Failed to generate SSH key pair"
+        fi
+      fi
+
+      # Add public key to authorized_keys if provided
+      if [ -n "$PUBLIC_SSH_KEY" ]; then
+        echo ""
+        echo "Adding public key to authorized_keys..."
+
+        # Determine the home directory for the SSH user
+        if [ "$SSH_USER" = "$(whoami)" ]; then
+          SSH_HOME="$HOME"
+        else
+          SSH_HOME=$(getent passwd "$SSH_USER" | cut -d: -f6)
+          if [ -z "$SSH_HOME" ]; then
+            echo "❌ Could not determine home directory for user: $SSH_USER"
+            echo "ℹ️  Trying with current user's home directory"
+            SSH_HOME="$HOME"
+          fi
+        fi
+
+        AUTHORIZED_KEYS="$SSH_HOME/.ssh/authorized_keys"
+
+        # Create .ssh directory if it doesn't exist
+        if [ ! -d "$SSH_HOME/.ssh" ]; then
+          if [ "$SSH_USER" = "$(whoami)" ]; then
+            mkdir -p "$SSH_HOME/.ssh"
+            chmod 700 "$SSH_HOME/.ssh"
+          else
+            sudo -u "$SSH_USER" mkdir -p "$SSH_HOME/.ssh" 2>/dev/null || mkdir -p "$SSH_HOME/.ssh"
+            sudo -u "$SSH_USER" chmod 700 "$SSH_HOME/.ssh" 2>/dev/null || chmod 700 "$SSH_HOME/.ssh"
+          fi
+        fi
+
+        # Add public key to authorized_keys
+        if [ "$SSH_USER" = "$(whoami)" ]; then
+          echo "$PUBLIC_SSH_KEY" >> "$AUTHORIZED_KEYS"
+          chmod 600 "$AUTHORIZED_KEYS"
+        else
+          echo "$PUBLIC_SSH_KEY" | sudo -u "$SSH_USER" tee -a "$AUTHORIZED_KEYS" >/dev/null 2>&1 || echo "$PUBLIC_SSH_KEY" >> "$AUTHORIZED_KEYS"
+          sudo -u "$SSH_USER" chmod 600 "$AUTHORIZED_KEYS" 2>/dev/null || chmod 600 "$AUTHORIZED_KEYS"
+        fi
+
+        if [ $? -eq 0 ]; then
+          echo "✅ Public key added to authorized_keys"
+          SSH_KEY_ADDED=true
+        else
+          echo "❌ Failed to add public key to authorized_keys"
+          echo "ℹ️  You may need to manually configure SSH access on this runner"
+        fi
+      fi
+
+      echo ""
+
+      # Get Tailscale IPs
+      IPV4=$(tailscale ip -4 2>/dev/null || echo "N/A")
+      IPV6=$(tailscale ip -6 2>/dev/null || echo "N/A")
+
       # Log connection information
       echo "=========================================="
       echo "TAILSCALE DEBUG ACCESS"
@@ -118,12 +283,36 @@ spec:
       echo "Runner Hostname: $(hostname)"
       echo "Job:             $CI_JOB_NAME (ID: $CI_JOB_ID)"
       echo "Pipeline:        $CI_PIPELINE_ID"
+
+      if [ "$SSH_KEY_GENERATED" = "true" ] && [ -n "$PRIVATE_KEY_PATH" ]; then
+        echo ""
+        echo "=========================================="
+        echo "GENERATED SSH PRIVATE KEY"
+        echo "=========================================="
+        echo "⚠️  SENSITIVE: Save this private key securely"
+        echo ""
+        cat "$PRIVATE_KEY_PATH"
+        echo ""
+        echo "=========================================="
+        echo ""
+        echo "To use this key:"
+        echo "1. Save the private key above to a file (e.g., ~/.ssh/stoat_debug_key)"
+        echo "2. Set permissions: chmod 600 ~/.ssh/stoat_debug_key"
+        echo "3. Connect: ssh -i ~/.ssh/stoat_debug_key ${SSH_USER}@${IPV4}"
+      elif [ "$SSH_KEY_ADDED" = "true" ]; then
+        echo ""
+        echo "SSH Key Status:  ✅ Your public key has been added"
+      else
+        echo ""
+        echo "SSH Key Status:  ℹ️  Using existing SSH configuration"
+      fi
+
       echo "=========================================="
       echo ""
       echo "ℹ️  You can now SSH into this runner while the job is running"
       echo "ℹ️  The connection will be terminated when the job completes"
       echo ""
-      
+
       # TODO: Handle multiple jobs on same runner gracefully
       # Currently if multiple jobs run on the same runner simultaneously,
       # they will both try to install/configure Tailscale which may cause conflicts.
@@ -134,7 +323,46 @@ spec:
       if [ "${TAILSCALE_ENABLED:-$[[ inputs.enabled ]]}" = "false" ]; then
         exit 0
       fi
-      
+
+      # Clean up generated SSH keys
+      GENERATE_SSH_KEY="${GENERATE_SSH_KEY:-$[[ inputs.generate_ssh_key ]]}"
+      if [ "$GENERATE_SSH_KEY" = "true" ]; then
+        echo "Cleaning up generated SSH keys..."
+
+        # Remove the public key from authorized_keys if we added it
+        SSH_USER="${SSH_USER:-$[[ inputs.ssh_user ]]}"
+        if [ -z "$SSH_USER" ]; then
+          SSH_USER="${USER:-$(whoami)}"
+        fi
+
+        if [ "$SSH_USER" = "$(whoami)" ]; then
+          SSH_HOME="$HOME"
+        else
+          SSH_HOME=$(getent passwd "$SSH_USER" | cut -d: -f6 2>/dev/null)
+          if [ -z "$SSH_HOME" ]; then
+            SSH_HOME="$HOME"
+          fi
+        fi
+
+        AUTHORIZED_KEYS="$SSH_HOME/.ssh/authorized_keys"
+
+        # Remove keys with the stoat-debug comment
+        if [ -f "$AUTHORIZED_KEYS" ]; then
+          if [ "$SSH_USER" = "$(whoami)" ]; then
+            grep -v "stoat-debug-${CI_JOB_ID}" "$AUTHORIZED_KEYS" > "${AUTHORIZED_KEYS}.tmp" 2>/dev/null || true
+            mv "${AUTHORIZED_KEYS}.tmp" "$AUTHORIZED_KEYS" 2>/dev/null || true
+          else
+            sudo -u "$SSH_USER" grep -v "stoat-debug-${CI_JOB_ID}" "$AUTHORIZED_KEYS" > "${AUTHORIZED_KEYS}.tmp" 2>/dev/null || true
+            sudo -u "$SSH_USER" mv "${AUTHORIZED_KEYS}.tmp" "$AUTHORIZED_KEYS" 2>/dev/null || true
+          fi
+        fi
+
+        # Remove temporary key directory
+        rm -rf "/tmp/stoat-ssh-$$" 2>/dev/null || true
+
+        echo "✅ SSH keys cleaned up"
+      fi
+
       # Check if tailscale is installed and connected
       if command -v tailscale >/dev/null 2>&1; then
         echo "=========================================="

@@ -160,9 +160,49 @@ The connect component enables remote debugging of CI jobs by installing Tailscal
   - **Flags**: Check "Mask variable" to hide it in logs
   - **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
 
-#### 3. Set Up SSH Access on Runners
+#### 3. Set Up SSH Access on Runners (Optional)
 
-For each runner machine, ensure SSH access is configured:
+The connect component can automatically set up SSH access in three ways:
+
+**Option A: Generate SSH key automatically (Recommended for quick debugging)**
+
+No setup required! The component will generate a new SSH key pair for each job and display the private key in the logs.
+
+```yaml
+include:
+  - component: $CI_SERVER_FQDN/stoat-dev/ci/connect@<VERSION>
+    inputs:
+      tailscale_auth_key: $TAILSCALE_AUTH_KEY
+      generate_ssh_key: true
+```
+
+When enabled, the component will:
+- Generate a new RSA 4096-bit SSH key pair
+- Add the public key to the runner's `authorized_keys`
+- Display the private key in job logs (save it to connect)
+- Clean up the keys when the job completes
+
+**Option B: Provide your own public SSH key**
+
+```yaml
+include:
+  - component: $CI_SERVER_FQDN/stoat-dev/ci/connect@<VERSION>
+    inputs:
+      tailscale_auth_key: $TAILSCALE_AUTH_KEY
+      public_ssh_key: $MY_SSH_PUBLIC_KEY
+```
+
+To set up your public key:
+1. Generate an SSH key locally: `ssh-keygen -t rsa -b 4096`
+2. Copy your public key: `cat ~/.ssh/id_rsa.pub`
+3. Add it as a GitLab CI variable:
+  - **Key**: `MY_SSH_PUBLIC_KEY`
+  - **Value**: `ssh-rsa AAAAB3NzaC1yc2E...` (your full public key)
+  - **Flags**: No need to mask (it's a public key)
+
+**Option C: Pre-configure SSH manually**
+
+If you prefer to set up SSH access manually on each runner:
 
 1. **Install SSH server** (if not already installed):
    ```bash
@@ -192,6 +232,8 @@ For each runner machine, ensure SSH access is configured:
    sudo systemctl start ssh
    ```
 
+> **Note**: The component will attempt to install and start SSH server automatically if it's not running. This requires the runner to have appropriate permissions (root or sudo access).
+
 ### Usage
 
 Include the connect component in your pipeline:
@@ -220,8 +262,10 @@ include:
   - component: $CI_SERVER_FQDN/stoat-dev/ci/connect@<VERSION>
     inputs:
       tailscale_auth_key: $TAILSCALE_AUTH_KEY
-      ssh_user: "gitlab-runner"           # Optional: SSH username (defaults to current user)
-      enabled: true                       # Optional: Enable/disable (defaults to true)
+      ssh_user: "gitlab-runner"             # Optional: SSH username (defaults to current user)
+      enabled: true                         # Optional: Enable/disable (defaults to true)
+      generate_ssh_key: false               # Optional: Generate SSH key pair (defaults to false)
+      public_ssh_key: $MY_SSH_PUBLIC_KEY    # Optional: Your public SSH key to add to runner
 ```
 
 ### Per-Job Customization
@@ -253,6 +297,38 @@ long-running-job:
 When a job gets stuck:
 
 1. **Find the connection info** in the job logs:
+
+   **With generated SSH key:**
+   ```
+   ==========================================
+   TAILSCALE DEBUG ACCESS
+   ==========================================
+   Tailscale IPv4:  100.64.123.45
+   Tailscale IPv6:  fd7a:115c:a1e0::1234
+   SSH Command:     ssh gitlab-runner@100.64.123.45
+   Runner Hostname: runner-abc123
+   Job:             flaky-mac-test (ID: 98765)
+   Pipeline:        12345
+   
+   ==========================================
+   GENERATED SSH PRIVATE KEY
+   ==========================================
+   ⚠️  SENSITIVE: Save this private key securely
+   
+   -----BEGIN OPENSSH PRIVATE KEY-----
+   b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAACFwAAAA
+   ...
+   -----END OPENSSH PRIVATE KEY-----
+   
+   ==========================================
+   
+   To use this key:
+   1. Save the private key above to a file (e.g., ~/.ssh/stoat_debug_key)
+   2. Set permissions: chmod 600 ~/.ssh/stoat_debug_key
+   3. Connect: ssh -i ~/.ssh/stoat_debug_key gitlab-runner@100.64.123.45
+   ```
+
+   **With existing SSH key or pre-configured SSH:**
    ```
    ==========================================
    TAILSCALE DEBUG ACCESS
@@ -268,6 +344,10 @@ When a job gets stuck:
 
 2. **Connect via SSH**:
    ```bash
+   # With generated key
+   ssh -i ~/.ssh/stoat_debug_key gitlab-runner@100.64.123.45
+   
+   # With existing key or pre-configured SSH
    ssh gitlab-runner@100.64.123.45
    ```
 
@@ -277,10 +357,10 @@ When a job gets stuck:
 
 ### Limitations
 
-- Currently, connect supports Linux runners only
-- MacOS support is planned for future releases
-- Multiple jobs running on the same runner simultaneously may cause Tailscale conflicts
-  - This is a known issue to be addressed in a future update
+- Currently supports Linux runners only
+- macOS and Windows support planned for future releases
+- Multiple jobs running on the same runner simultaneously may cause Tailscale conflicts (this is a known issue and will be addressed in a future update)
+- SSH server installation requires appropriate permissions on the runner (root or sudo access)
 
 ## Tentative Roadmap
 
@@ -293,7 +373,7 @@ When a job gets stuck:
   - Add GitLab app and backend server for smoother integration
   - This should eliminate the necessity to create personal / group access tokens
 - Connect
-  - [x] Enable users to connect into the runner for real-time debugging~
+  - [x] Enable users to connect into the runner for real-time debugging
   - Add macOS support for the connect component
   - Improve handling of multiple concurrent jobs on the same runner
 
