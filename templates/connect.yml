@@ -32,7 +32,7 @@ spec:
     - |
       # Check if Tailscale debug access is disabled
       if [ "${TAILSCALE_ENABLED:-$[[ inputs.enabled ]]}" = "false" ]; then
-        echo "ℹ️ Tailscale debug access disabled for this job"
+        echo "ℹ️  Tailscale debug access disabled for this job"
         exit 0
       fi
 
@@ -80,6 +80,48 @@ spec:
       INSTALL_END=$(date +%s)
       INSTALL_DURATION=$((INSTALL_END - INSTALL_START))
       echo "✅ Tailscale installed in ${INSTALL_DURATION} seconds"
+      echo ""
+
+      # Start Tailscale daemon
+      echo "Starting Tailscale daemon..."
+      case "$OS_ID" in
+        ubuntu|debian|centos|rhel|fedora|rocky|almalinux)
+          # Try systemd first
+          if command -v systemctl >/dev/null 2>&1; then
+            systemctl start tailscaled 2>/dev/null || sudo systemctl start tailscaled 2>/dev/null || true
+          fi
+          # If systemd didn't work, try starting manually
+          if ! pgrep -x tailscaled >/dev/null 2>&1; then
+            tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock > /tmp/tailscaled.log 2>&1 &
+            sleep 2
+          fi
+          ;;
+        alpine)
+          if command -v rc-service >/dev/null 2>&1; then
+            rc-service tailscale start 2>/dev/null || sudo rc-service tailscale start 2>/dev/null || true
+          fi
+          if ! pgrep -x tailscaled >/dev/null 2>&1; then
+            tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock > /tmp/tailscaled.log 2>&1 &
+            sleep 2
+          fi
+          ;;
+      esac
+
+      # Verify daemon is running
+      if ! pgrep -x tailscaled >/dev/null 2>&1; then
+        echo "❌ Failed to start Tailscale daemon"
+        echo "Attempting to start manually..."
+        tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock > /tmp/tailscaled.log 2>&1 &
+        sleep 3
+
+        if ! pgrep -x tailscaled >/dev/null 2>&1; then
+          echo "❌ Still failed to start Tailscale daemon"
+          echo "ℹ️  Continuing job without debug access"
+          exit 0
+        fi
+      fi
+
+      echo "✅ Tailscale daemon is running"
       echo ""
 
       # Connect to Tailscale
