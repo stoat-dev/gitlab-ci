@@ -259,6 +259,9 @@ test-job:
     - npm run test
 ```
 
+> [!important]
+> The connect component performs all setup in `before_script`. Do not override `before_script` in jobs extending `.stoat-connect`, or the component will not work.
+
 ### Configuration Options
 
 ```yaml
@@ -379,8 +382,9 @@ When a job gets stuck:
 
 ### Limitations
 
-- Currently supports Linux runners only
-- macOS and Windows support planned for future releases
+- Currently, the connect component supports Linux runners only
+- The component performs all the work in `before_script`. Any job extending this component must not override `before_script`, or no Tailscale / SSH setup will occur
+- MacOS support is planned for future releases
 - Multiple jobs running on the same runner simultaneously may cause Tailscale conflicts (this is a known issue and will be addressed in a future update)
 - SSH server installation requires appropriate permissions on the runner (root or sudo access)
 
