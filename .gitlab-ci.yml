@@ -61,9 +61,6 @@ test-suite:
   artifacts:
     paths:
       - test-results.xml
-  variables:
-    INSTALL_TAILSCALE: "true"
-    INSTALL_SSH_SERVER: "true"
 
 test-connect:
   stage: generate
@@ -72,6 +69,9 @@ test-connect:
     - echo "Testing Tailscale connect component"
     # To test the connect component, increase the sleep time as needed
     - sleep 600
+  variables:
+    INSTALL_TAILSCALE: "true"
+    INSTALL_SSH_SERVER: "true"
 
 create-release:
   stage: release
