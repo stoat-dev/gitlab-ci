@@ -65,6 +65,8 @@ test-suite:
 test-connect:
   stage: generate
   extends: .stoat-connect
+  before_script:
+    - echo "Starting test-connect job"
   script:
     - echo "Testing Tailscale connect component"
     # To test the connect component, increase the sleep time as needed
