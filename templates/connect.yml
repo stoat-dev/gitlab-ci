@@ -32,7 +32,7 @@ spec:
     - |
       # Check if Tailscale debug access is disabled
       if [ "${TAILSCALE_ENABLED:-$[[ inputs.enabled ]]}" = "false" ]; then
-        echo "ℹ️  Tailscale debug access disabled for this job"
+        echo "ℹ️ Tailscale debug access disabled for this job"
         exit 0
       fi
 
@@ -71,7 +71,7 @@ spec:
           ;;
         *)
           echo "❌ Unsupported OS: $OS_ID"
-          echo "ℹ️  Tailscale installation failed, continuing job without debug access"
+          echo "ℹ️ Tailscale installation failed, continuing job without debug access"
           exit 0
           ;;
       esac
@@ -116,7 +116,7 @@ spec:
 
         if ! pgrep -x tailscaled >/dev/null 2>&1; then
           echo "❌ Still failed to start Tailscale daemon"
-          echo "ℹ️  Continuing job without debug access"
+          echo "ℹ️ Continuing job without debug access"
           exit 0
         fi
       fi
@@ -130,7 +130,7 @@ spec:
 
       if [ -z "$TAILSCALE_AUTH_KEY" ]; then
         echo "❌ TAILSCALE_AUTH_KEY not set"
-        echo "ℹ️  Skipping Tailscale setup, continuing job without debug access"
+        echo "ℹ️ Skipping Tailscale setup, continuing job without debug access"
         exit 0
       fi
 
@@ -146,7 +146,7 @@ spec:
 
       if [ $? -ne 0 ]; then
         echo "❌ Failed to connect to Tailscale"
-        echo "ℹ️  Continuing job without debug access"
+        echo "ℹ️ Continuing job without debug access"
         exit 0
       fi
 
@@ -184,7 +184,7 @@ spec:
       fi
 
       if [ "$SSH_SERVER_RUNNING" = false ]; then
-        echo "⚠️  SSH server is not running"
+        echo "⚠️ SSH server is not running"
         echo "Attempting to install and start SSH server..."
 
         case "$OS_ID" in
@@ -215,7 +215,7 @@ spec:
             ;;
           *)
             echo "❌ Unsupported OS for automatic SSH installation: $OS_ID"
-            echo "⚠️  Please ensure SSH server is installed and running manually"
+            echo "⚠️ Please ensure SSH server is installed and running manually"
             ;;
         esac
 
@@ -227,8 +227,8 @@ spec:
         else
           echo "❌ Failed to start SSH server"
           echo "❌ SSH access will not be available"
-          echo "⚠️  You may need to install and configure SSH server manually"
-          echo "⚠️  Or run this job with sufficient permissions (sudo may be required)"
+          echo "⚠️ You may need to install and configure SSH server manually"
+          echo "⚠️ Or run this job with sufficient permissions (sudo may be required)"
         fi
       fi
 
@@ -278,7 +278,7 @@ spec:
           SSH_HOME=$(getent passwd "$SSH_USER" | cut -d: -f6)
           if [ -z "$SSH_HOME" ]; then
             echo "❌ Could not determine home directory for user: $SSH_USER"
-            echo "ℹ️  Trying with current user's home directory"
+            echo "ℹ️ Trying with current user's home directory"
             SSH_HOME="$HOME"
           fi
         fi
@@ -310,7 +310,7 @@ spec:
           SSH_KEY_ADDED=true
         else
           echo "❌ Failed to add public key to authorized_keys"
-          echo "ℹ️  You may need to manually configure SSH access on this runner"
+          echo "ℹ️ You may need to manually configure SSH access on this runner"
         fi
       fi
 
@@ -336,7 +336,7 @@ spec:
         echo "=========================================="
         echo "GENERATED SSH PRIVATE KEY"
         echo "=========================================="
-        echo "⚠️  SENSITIVE: Save this private key securely"
+        echo "⚠️ SENSITIVE: Save this private key securely"
         echo ""
         cat "$PRIVATE_KEY_PATH"
         echo ""
@@ -348,16 +348,16 @@ spec:
         echo "3. Connect: ssh -i ~/.ssh/stoat_debug_key ${SSH_USER}@${IPV4}"
       elif [ "$SSH_KEY_ADDED" = "true" ]; then
         echo ""
-        echo "SSH Key Status:  ✅ Your public key has been added"
+        echo "SSH Key Status: ✅ Your public key has been added"
       else
         echo ""
-        echo "SSH Key Status:  ℹ️  Using existing SSH configuration"
+        echo "SSH Key Status: ℹ️ Using existing SSH configuration"
       fi
 
       echo "=========================================="
       echo ""
-      echo "ℹ️  You can now SSH into this runner while the job is running"
-      echo "ℹ️  The connection will be terminated when the job completes"
+      echo "ℹ️ You can now SSH into this runner while the job is running"
+      echo "ℹ️ The connection will be terminated when the job completes"
       echo ""
 
       # TODO: Handle multiple jobs on same runner gracefully

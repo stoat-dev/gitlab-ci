@@ -1,6 +1,8 @@
 # Stoat CI for GitLab (Alpha)
 
-Stoat provides GitLab CI/CD components for tracking and reporting artifacts across your pipeline. Automatically generate a summary table of build artifacts with links and status indicators, posted as comments on merge requests or commits.
+Stoat provides GitLab CI/CD components for tracking and debugging CI pipelines. It currently has these features:
+- **Artifact Collection and Report Component**: Automatically collect artifacts from your CI jobs and post a summary report as a comment on your merge requests.
+- **Tailscale Connect Component**: Install Tailscale on your CI runners to enable remote SSH access for debugging stuck or flaky jobs.
 
 Live demo: [link](https://gitlab.com/stoat-dev/ci/-/merge_requests/4)
 
@@ -135,7 +137,7 @@ The report component posts a comment like this on your merge request:
 
 ## Tailscale Connect Component
 
-The connect component enables remote debugging of CI jobs by installing Tailscale on the runner and providing SSH access. This is particularly useful for debugging flaky jobs that get stuck on different runner types (Mac, Linux, FPGA).
+The connect component enables remote debugging of CI jobs by installing Tailscale on the runner and providing SSH access.
 
 ### Prerequisites
 
@@ -232,7 +234,8 @@ If you prefer to set up SSH access manually on each runner:
    sudo systemctl start ssh
    ```
 
-> **Note**: The component will attempt to install and start SSH server automatically if it's not running. This requires the runner to have appropriate permissions (root or sudo access).
+> [!note]
+> The component will attempt to install and start SSH server automatically if it's not running. This requires the runner to have appropriate permissions (root or sudo access).
 
 ### Usage
 
@@ -245,14 +248,14 @@ include:
       tailscale_auth_key: $TAILSCALE_AUTH_KEY
 ```
 
-Extend jobs that may get stuck with `.stoat-connect`:
+Extend jobs that you need to connect to with `.stoat-connect`:
 
 ```yaml
 test-job:
   stage: test
   extends: .stoat-connect
   script:
-    - ./run_test.sh
+    - npm run test
 ```
 
 ### Configuration Options
@@ -270,26 +273,27 @@ include:
 
 ### Per-Job Customization
 
-Disable Tailscale for specific jobs using variables:
+Disable the connet component for specific jobs using variables:
 
 ```yaml
-quick-lint-job:
+test-job:
   extends: .stoat-connect
   variables:
-    TAILSCALE_ENABLED: "false"  # Skip Tailscale overhead for fast jobs
+    TAILSCALE_ENABLED: "false"
   script:
-    - npm run lint
+    - npm run test
 ```
 
 Add custom hostname suffix for easier identification:
 
 ```yaml
-long-running-job:
+test-job:
+  stage: test
   extends: .stoat-connect
   variables:
     TAILSCALE_HOSTNAME_SUFFIX: "fpga-test"
   script:
-    - ./fpga_test.sh
+    - npm run test
 ```
 
 ### Connecting to a Stuck Job
