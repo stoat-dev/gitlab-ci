@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 2025-12-09 `0.0.2`
+
+**New**
+
+- Implement Tailscale connect for CI job debugging
+
 ## 2025-12-08 `0.0.1`
 
 **New**

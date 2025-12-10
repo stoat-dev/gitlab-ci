@@ -15,6 +15,10 @@ include:
       stage: report
       api_token: $GITLAB_API_TOKEN
       commit_comment: true
+  - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/connect@$CI_COMMIT_SHA
+    inputs:
+      tailscale_auth_key: $TAILSCALE_AUTH_KEY
+      generate_ssh_key: true
 
 stages:
   - generate
@@ -57,6 +61,14 @@ test-suite:
   artifacts:
     paths:
       - test-results.xml
+
+test-connect:
+  stage: generate
+  extends: .stoat-connect
+  script:
+    - echo "Testing Tailscale connect component"
+    # To test the connect component, increase the sleep time as needed
+    - sleep 10
 
 create-release:
   stage: release
