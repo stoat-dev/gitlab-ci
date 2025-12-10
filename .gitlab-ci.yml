@@ -18,6 +18,8 @@ include:
   - component: $CI_SERVER_FQDN/$CI_PROJECT_PATH/connect@$CI_COMMIT_SHA
     inputs:
       tailscale_auth_key: $TAILSCALE_AUTH_KEY
+      install_tailscale: true
+      install_ssh_server: true
       generate_ssh_key: true
 
 stages:
