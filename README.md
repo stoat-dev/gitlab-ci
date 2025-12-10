@@ -40,8 +40,8 @@ stages:
   - **Key**: `GITLAB_API_TOKEN` (this variable name must match the one used in the `report` component input above)
   - **Value**: [paste your token]
   - **Type**: Variable
-  - **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
   - **Flags**: Check "Mask variable" to hide it in logs
+  - **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
 
 #### 3. Track Your Artifacts
 
@@ -158,7 +158,7 @@ The connect component enables remote debugging of CI jobs by installing Tailscal
   - **Value**: [paste your auth key]
   - **Type**: Variable
   - **Flags**: Check "Mask variable" to hide it in logs
-  - **Flags**: Optionally check "Protect variable" if you only want it on protected branches
+  - **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
 
 #### 3. Set Up SSH Access on Runners
 
@@ -168,7 +168,7 @@ For each runner machine, ensure SSH access is configured:
    ```bash
    # Ubuntu/Debian
    sudo apt install openssh-server
-   
+
    # RHEL/CentOS/Fedora
    sudo yum install openssh-server
    ```
@@ -177,7 +177,7 @@ For each runner machine, ensure SSH access is configured:
    ```bash
    # On your local machine, copy your public key
    cat ~/.ssh/id_rsa.pub
-   
+
    # On the runner machine, add it to authorized_keys
    # Replace 'gitlab-runner' with your actual runner username
    sudo su - gitlab-runner
