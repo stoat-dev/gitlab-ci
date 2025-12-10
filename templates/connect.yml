@@ -1,16 +1,26 @@
 spec:
   inputs:
-    tailscale_auth_key:
-      type: string
-      description: "Tailscale ephemeral reusable auth key for connecting runners to your Tailnet"
-    ssh_user:
-      type: string
-      description: "SSH username for connecting to the runner (defaults to current user if not specified)"
-      default: ""
     enabled:
       type: boolean
       description: "Enable Tailscale debug access for this job"
       default: true
+    # Tailscale inputs
+    install_tailscale:
+      type: boolean
+      description: "Install Tailscale on the runner if not already installed"
+      default: false
+    tailscale_auth_key:
+      type: string
+      description: "Tailscale ephemeral reusable auth key for connecting runners to your Tailnet"
+    # SSH inputs
+    install_ssh_server:
+      type: boolean
+      description: "Install and start SSH server on the runner if not already running"
+      default: false
+    ssh_user:
+      type: string
+      description: "SSH username for connecting to the runner (defaults to current user if not specified)"
+      default: ""
     generate_ssh_key:
       type: boolean
       description: "Generate a new SSH key pair for this job and log the private key"
