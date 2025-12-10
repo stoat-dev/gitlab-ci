@@ -274,7 +274,8 @@ include:
       public_ssh_key: $MY_SSH_PUBLIC_KEY    # Optional: Your public SSH key to add to runner
 ```
 
-**Note**: `install_tailscale` and `install_ssh_server` require explicit opt-in (set to `true`). Without these flags, the component skips installation if packages are missing, protecting your runner from unexpected modifications.
+> [!note]
+> `install_tailscale` and `install_ssh_server` require explicit opt-in (set to `true`). Without these flags, the component skips installation if packages are missing, protecting your runner from unexpected modifications.
 
 ### Per-Job Customization
 
@@ -330,19 +331,19 @@ When a job gets stuck:
    Runner Hostname: runner-abc123
    Job:             flaky-mac-test (ID: 98765)
    Pipeline:        12345
-   
+
    ==========================================
    GENERATED SSH PRIVATE KEY
    ==========================================
    ⚠️  SENSITIVE: Save this private key securely
-   
+
    -----BEGIN OPENSSH PRIVATE KEY-----
    b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAACFwAAAA
    ...
    -----END OPENSSH PRIVATE KEY-----
-   
+
    ==========================================
-   
+
    To use this key:
    1. Save the private key above to a file (e.g., ~/.ssh/stoat_debug_key)
    2. Set permissions: chmod 600 ~/.ssh/stoat_debug_key
@@ -367,7 +368,7 @@ When a job gets stuck:
    ```bash
    # With generated key
    ssh -i ~/.ssh/stoat_debug_key gitlab-runner@100.64.123.45
-   
+
    # With existing key or pre-configured SSH
    ssh gitlab-runner@100.64.123.45
    ```
