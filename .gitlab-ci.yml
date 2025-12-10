@@ -61,6 +61,9 @@ test-suite:
   artifacts:
     paths:
       - test-results.xml
+  variables:
+    INSTALL_TAILSCALE: "true"
+    INSTALL_SSH_SERVER: "true"
 
 test-connect:
   stage: generate
