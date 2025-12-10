@@ -67,7 +67,8 @@ test-connect:
   extends: .stoat-connect
   script:
     - echo "Testing Tailscale connect component"
-    - sleep 600
+    # To test the connect component, increase the sleep time as needed
+    - sleep 10
 
 create-release:
   stage: release
