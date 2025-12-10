@@ -5,7 +5,10 @@ Stoat provides GitLab CI/CD components for tracking and debugging CI pipelines. 
 - **Artifact Collection and Report Component**: Collect artifacts from your CI jobs and post a summary report as a comment on your merge requests.
 - **Tailscale Connect Component**: Install Tailscale on your CI runners to enable remote SSH access for debugging stuck or flaky jobs.
 
-Live demo: [link](https://gitlab.com/stoat-dev/ci/-/merge_requests/4)
+Live demo:
+
+- [Merge request with artifact report](https://gitlab.com/stoat-dev/ci/-/merge_requests/7)
+- [Job logs with Tailscale](https://gitlab.com/stoat-dev/ci/-/jobs/12381788422)
 
 > [!note]
 > Stoat CI for GitLab is in alpha stage. The overall design and interfaces are subject to change based on user feedback.
