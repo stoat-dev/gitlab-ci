@@ -15,11 +15,12 @@ Include the Stoat collect and report components in `.gitlab-ci.yml` and add a `r
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/collect@<VERSION>
+  - component: $CI_SERVER_FQDN/stoat-dev/ci/collect@<VERSION>
     inputs:
       artifacts:
-  - component: gitlab.com/stoat-dev/ci/report@<VERSION>
+  - component: $CI_SERVER_FQDN/stoat-dev/ci/report@<VERSION>
     inputs:
+      # This token is created in the next step
       api_token: $GITLAB_API_TOKEN
 
 stages:
@@ -34,7 +35,7 @@ stages:
 3. Copy the generated token.
 4. Go to **Settings → CI/CD → Variables**
 5. Add a new variable:
-- **Key**: `GITLAB_API_TOKEN` (this variable name must match the one used in the `report` component input)
+- **Key**: `GITLAB_API_TOKEN` (this variable name must match the one used in the `report` component input above)
 - **Value**: [paste your token]
 - **Type**: Variable
 - **Flags**: **DO NOT** check "Protect variable" (unless you only want it to run on protected branches)
@@ -42,15 +43,17 @@ stages:
 
 ### 3. Track Your Artifacts
 
-For each artifact you want to track, extend the job that generates the artifact with `.stoat-collect`:
+For each artifact you want to track, configure job artifact according to [GitLab docs](https://docs.gitlab.com/ci/jobs/job_artifacts/), and extend the job that generates the artifact with `.stoat-collect`:
 
 ```yaml
 # This is a job that generates a single-file artifact
 lint-build:
   stage: build
+  # Add this line to extend the Stoat collect job component
   extends: .stoat-collect
   script:
     - npm run lint -- --format json --output-file lint-report.json || true
+  # Config job artifact according to GitLab docs
   artifacts:
     when: always
     paths:
@@ -71,7 +74,7 @@ And register the entrypoint of the artifact in the collect component:
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/collect@<VERSION>
+  - component: $CI_SERVER_FQDN/stoat-dev/ci/collect@<VERSION>
     inputs:
       artifacts:
         - name: "Lint Report"
@@ -99,7 +102,7 @@ Customize the report component behavior with inputs:
 
 ```yaml
 include:
-  - component: gitlab.com/stoat-dev/ci/report@<VERSION>
+  - component: $CI_SERVER_FQDN/stoat-dev/ci/report@<VERSION>
     inputs:
       api_token: $GITLAB_API_TOKEN
       job-name: "artifact-report"          # Custom job name (default: "stoat-report")
