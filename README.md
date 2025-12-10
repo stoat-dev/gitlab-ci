@@ -259,6 +259,9 @@ test-job:
     - npm run test
 ```
 
+> [!important]
+> The connect component performs all setup in `before_script`. Do not override `before_script` in jobs extending `.stoat-connect`, or the component will not work.
+
 ### Configuration Options
 
 ```yaml
@@ -266,15 +269,20 @@ include:
   - component: $CI_SERVER_FQDN/stoat-dev/ci/connect@<VERSION>
     inputs:
       tailscale_auth_key: $TAILSCALE_AUTH_KEY
+      enabled: true                         # Optional: Enable/disable (default: true)
+      install_tailscale: false              # Optional: Install if missing (default: false)
+      install_ssh_server: false             # Optional: Install SSH if missing (default: false)
       ssh_user: "gitlab-runner"             # Optional: SSH username (defaults to current user)
-      enabled: true                         # Optional: Enable/disable (defaults to true)
-      generate_ssh_key: false               # Optional: Generate SSH key pair (defaults to false)
+      generate_ssh_key: false               # Optional: Generate SSH key pair (default: false)
       public_ssh_key: $MY_SSH_PUBLIC_KEY    # Optional: Your public SSH key to add to runner
 ```
 
+> [!note]
+> `install_tailscale` and `install_ssh_server` require explicit opt-in (set to `true`). Without these flags, the component skips installation if packages are missing, protecting your runner from unexpected modifications.
+
 ### Per-Job Customization
 
-Disable the connet component for specific jobs using variables:
+Disable the connect component for specific jobs:
 
 ```yaml
 test-job:
@@ -285,7 +293,19 @@ test-job:
     - npm run test
 ```
 
-Add custom hostname suffix for easier identification:
+Override install flags per job:
+
+```yaml
+test-job:
+  extends: .stoat-connect
+  variables:
+    INSTALL_TAILSCALE: "true"      # Install Tailscale for this job only
+    INSTALL_SSH_SERVER: "true"     # Install SSH server for this job only
+  script:
+    - npm run test
+```
+
+Add custom hostname suffix:
 
 ```yaml
 test-job:
@@ -314,19 +334,19 @@ When a job gets stuck:
    Runner Hostname: runner-abc123
    Job:             flaky-mac-test (ID: 98765)
    Pipeline:        12345
-   
+
    ==========================================
    GENERATED SSH PRIVATE KEY
    ==========================================
    ⚠️  SENSITIVE: Save this private key securely
-   
+
    -----BEGIN OPENSSH PRIVATE KEY-----
    b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAACFwAAAA
    ...
    -----END OPENSSH PRIVATE KEY-----
-   
+
    ==========================================
-   
+
    To use this key:
    1. Save the private key above to a file (e.g., ~/.ssh/stoat_debug_key)
    2. Set permissions: chmod 600 ~/.ssh/stoat_debug_key
@@ -351,7 +371,7 @@ When a job gets stuck:
    ```bash
    # With generated key
    ssh -i ~/.ssh/stoat_debug_key gitlab-runner@100.64.123.45
-   
+
    # With existing key or pre-configured SSH
    ssh gitlab-runner@100.64.123.45
    ```
@@ -362,8 +382,9 @@ When a job gets stuck:
 
 ### Limitations
 
-- Currently supports Linux runners only
-- macOS and Windows support planned for future releases
+- Currently, the connect component supports Linux runners only
+- The component performs all the work in `before_script`. Any job extending this component must not override `before_script`, or no Tailscale / SSH setup will occur
+- MacOS support is planned for future releases
 - Multiple jobs running on the same runner simultaneously may cause Tailscale conflicts (this is a known issue and will be addressed in a future update)
 - SSH server installation requires appropriate permissions on the runner (root or sudo access)
 
