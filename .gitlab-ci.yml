@@ -68,7 +68,7 @@ test-connect:
   script:
     - echo "Testing Tailscale connect component"
     # To test the connect component, increase the sleep time as needed
-    - sleep 10
+    - sleep 600
 
 create-release:
   stage: release
